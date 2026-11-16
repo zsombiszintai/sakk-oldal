@@ -1,0 +1,60 @@
+services:
+  frontend-service:
+    build:
+      context: ../sakk-oldal-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-https://auth.zsomborszintai.com}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-sakk-realm}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-sakk-frontend}
+    environment:
+      ORIGIN: https://sakk.zsomborszintai.com
+      HOST: 0.0.0.0
+      PORT: "3000"
+    expose:
+      - "3000"
+    restart: unless-stopped
+    networks:
+      - shared_network
+
+  backend-service:
+    build:
+      context: ../sakk-oldal-backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg-db:5432/sakk_db
+      SPRING_DATASOURCE_USERNAME: sakk
+      SAKK_DB_PASSWORD: ${SAKK_DB_PASSWORD:?Set SAKK_DB_PASSWORD in Dokploy Environment}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-https://auth.zsomborszintai.com/realms/sakk-realm}
+    expose:
+      - "8080"
+    depends_on:
+      pg-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - shared_network
+
+  pg-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: sakk_db
+      POSTGRES_USER: sakk
+      POSTGRES_PASSWORD: ${SAKK_DB_PASSWORD:?Set SAKK_DB_PASSWORD in Dokploy Environment}
+    volumes:
+      - sakk_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sakk -d sakk_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - shared_network
+
+networks:
+  shared_network:
+
+volumes:
+  sakk_postgres_data:

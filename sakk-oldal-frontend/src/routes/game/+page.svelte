@@ -39,7 +39,7 @@
 						<h2 class="mt-0 mb-[7px] text-[11px] font-normal text-[#a2aca2]">{duration} perc</h2>
 						<div class="grid grid-cols-3 gap-1.5">
 							{#each increments as bonus}
-								<label class="relative flex cursor-pointer items-center justify-center rounded-md border border-solid border-[#343b32] bg-[#222820] px-1 py-[13px] text-[15px] font-semibold whitespace-nowrap tabular-nums hover:border-[#8c694e] focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-[#b7cf8e] has-checked:border-[#b58a68] has-checked:bg-[#3c2f23] has-checked:text-[#e2bf9f] has-checked:shadow-[inset_0_0_0_1px_#b58a68]">
+								<label class="relative flex cursor-pointer items-center justify-center rounded-md border border-solid border-[#343b32] bg-[#222820] px-1 py-[13px] text-[15px] font-semibold whitespace-nowrap tabular-nums hover:border-[#8c694e] has-checked:border-[#b58a68] has-checked:bg-[#3c2f23] has-checked:text-[#e2bf9f] has-checked:shadow-[inset_0_0_0_1px_#b58a68]">
 									<input class="sr-only" type="radio" name="time-control" value={duration + '+' + bonus} bind:group={selected} aria-label={duration + ' perc, ' + bonus + ' másodperc lépésenkénti időbónusz'} />
 									<span>{duration}<span class="font-normal text-[#899588]"> + </span>{bonus}</span>
 								</label>

@@ -7,11 +7,8 @@ után a dashboardra térünk vissza. Külön `/login` oldal nincs.
 
 ## Frontend konfiguráció
 
-```powershell
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
+A Dokploy Environment mezőjében add meg az alábbi változókat. A Compose
+build argumentumként továbbítja őket a frontend Docker-buildjéhez.
 
 Alapértékek (környezeti változó nélkül is ezeket használja):
 
@@ -38,14 +35,10 @@ Hozz létre egy `sakk-realm` realmet és benne egy OpenID Connect
 - Valid Redirect URIs (külön bejegyzések):
   - `https://sakk.zsomborszintai.com/dashboard`
   - `https://sakk.zsomborszintai.com/silent-check-sso.html`
-  - `http://localhost:5173/dashboard`
-  - `http://localhost:5173/silent-check-sso.html`
 - Valid post logout redirect URIs:
   - `https://sakk.zsomborszintai.com/dashboard`
-  - `http://localhost:5173/dashboard`
 - Web Origins:
   - `https://sakk.zsomborszintai.com`
-  - `http://localhost:5173`
 - Realm Settings → Login → User registration: **On**, hogy a regisztrációgomb működjön.
 
 ## Működés és ellenőrzés
@@ -53,7 +46,8 @@ Hozz létre egy `sakk-realm` realmet és benne egy OpenID Connect
 A klienshook a router indulása előtt inicializálja a Keycloakot.
 Authorization Code + PKCE folyamatot használunk. A tokenek csak memóriában
 élnek. Az `auth.getAccessToken()` frissítést végez a későbbi backendkérésekhez;
-a Spring oldali tokenellenőrzést külön kell bekötni.
+a Spring backend az issuer alapján ellenőrzi a JWT-ket. Az issuer beállítása
+`KEYCLOAK_ISSUER_URI`, alapból `https://auth.zsomborszintai.com/realms/sakk-realm`.
 
 A silent SSO segít visszaállítani a munkamenetet frissítéskor. Ha a böngésző
 tiltja ezt, a Bejelentkezés gombbal lehet visszatérni a Keycloak munkamenethez.
@@ -65,7 +59,7 @@ npm run build
 
 A realm/kliens beállítása után ellenőrizd: bejelentkezés, megszakított
 bejelentkezés, regisztráció, oldalfrissítés és kijelentkezés. Élesben ugyanezt
-a HTTPS domainen is. A tárhelyhez megfelelő SvelteKit adaptert és HTTPS/DNS
-beállítást a telepítéskor kell kiválasztani.
+a HTTPS domainen. A frontend Node adapterrel fut Dockerben; a HTTPS/DNS
+beállításait a [Dokploy leírás](../development/README.md) tartalmazza.
 
 Forrás: https://www.keycloak.org/securing-apps/javascript-adapter
