@@ -5,11 +5,11 @@ export function profileLink(username: string) {
 	return '/profile?user=' + encodeURIComponent(username);
 }
 
-async function request(path: string, method = 'GET') {
+async function request(path: string, method = 'GET', body?: string) {
 	const token = await auth.getAccessToken();
 	if (!token) throw new Error('Jelentkezz be újra.');
 	const response = await fetch(path, {
-		method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+		method, body, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
 		signal: AbortSignal.timeout(6000)
 	});
 	if (response.status === 404) throw new Error('Nincs ilyen játékos.');
@@ -22,8 +22,13 @@ export async function loadPlayer(username: string): Promise<Profile> {
 	return response.json();
 }
 
+type Pending = { id: number; sender: string; recipient: string };
+
 export function createFriends() {
 	let names = $state<string[]>([]);
+	let pending = $state<Pending[]>([]);
+	const incoming = $derived(pending.filter(r => r.recipient === auth.username));
+	const outgoing = $derived(pending.filter(r => r.sender === auth.username));
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state('');
@@ -32,8 +37,9 @@ export function createFriends() {
 		loading = true;
 		error = '';
 		try {
-			const response = await request('/api/friends');
-			names = await response.json();
+			const [list, requests] = await Promise.all([request('/api/friends'), request('/api/friendrequest')]);
+			names = await list.json();
+			pending = await requests.json();
 		} catch {
 			error = 'Nem sikerült betölteni a barátlistát.';
 		} finally {
@@ -43,26 +49,30 @@ export function createFriends() {
 
 	$effect(() => {
 		if (auth.authenticated) void load();
-		else names = [];
+		else { names = []; pending = []; }
 	});
 
-	async function update(username: string, add: boolean) {
+	async function update(path: string, method: string, body?: string) {
 		if (saving || loading) return;
 		saving = true;
-		error = '';
 		try {
-			await request('/api/friends/' + encodeURIComponent(username), add ? 'PUT' : 'DELETE');
-			names = add ? [...names, username].sort() : names.filter(name => name !== username);
+			await request(path, method, body);
+			await load();
 		} catch {
-			error = 'Nem sikerült módosítani a barátlistát.';
+			error = 'A módosítás sikertelen. Frissítsd a barátlistát.';
 		} finally {
 			saving = false;
 		}
 	}
 
 	return {
-		load, update,
+		load,
+		send: (name: string) => update('/api/friendrequest/' + encodeURIComponent(name), 'POST'),
+		resolve: (id: number, accept: boolean) => update('/api/friendrequest/' + id, 'PUT', JSON.stringify(accept)),
+		remove: (name: string) => update('/api/friends/' + encodeURIComponent(name), 'DELETE'),
 		get names() { return names; },
+		get incoming() { return incoming; },
+		get outgoing() { return outgoing; },
 		get loading() { return loading; },
 		get saving() { return saving; },
 		get error() { return error; }

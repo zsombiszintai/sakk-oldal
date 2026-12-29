@@ -7,7 +7,9 @@ const routes: Record<string, string[]> = {
 	profile: ['GET'],
 	'profile/:username': ['GET'],
 	friends: ['GET'],
-	'friends/:username': ['PUT', 'DELETE']
+	'friends/:username': ['DELETE'],
+	friendrequest: ['GET'],
+	'friendrequest/:username': ['POST', 'PUT']
 };
 
 const forward: RequestHandler = async ({ request, params }) => {
@@ -21,7 +23,7 @@ const forward: RequestHandler = async ({ request, params }) => {
 	const path = '/api/' + resource + (username ? '/' + encodeURIComponent(username) : '');
 	const authorization = request.headers.get('authorization');
 	if (!authorization?.startsWith('Bearer ')) error(401);
-	const body = request.method === 'POST' ? await request.text() : undefined;
+	const body = request.method === 'POST' || request.method === 'PUT' ? await request.text() : undefined;
 	if (body && body.length > 2048) error(413);
 	const response = await fetch((env.BACKEND_URL || 'http://localhost:8080') + path, {
 		method: request.method, headers: { authorization, 'content-type': 'application/json' },

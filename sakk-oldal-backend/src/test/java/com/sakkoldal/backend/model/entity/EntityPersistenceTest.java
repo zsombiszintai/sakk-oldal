@@ -28,20 +28,33 @@ class EntityPersistenceTest {
     @Autowired GameService games;
 
     @Test
-    void friendsAreUniqueAndPersonal() {
+    void friendshipRequiresAcceptanceAndRemovalIsMutual() {
         user("alice");
         user("bob");
-        friends.add("alice", "bob");
+        friends.send("alice", "bob");
+        var first = friends.pending("bob").get(0);
+        friends.resolve("bob", first.id(), false);
         em.flush();
         em.clear();
-        friends.add("alice", "bob");
-        assertThat(friends.list("alice")).containsExactly("bob");
+        assertThat(em.find(FriendRequestEntity.class, first.id()).isResolved()).isTrue();
+        assertThat(friends.pending("alice")).isEmpty();
+        assertThat(friends.list("alice")).isEmpty();
         assertThat(friends.list("bob")).isEmpty();
-        friends.remove("alice", "bob");
+
+        friends.send("alice", "bob");
+        var second = friends.pending("bob").get(0);
+        em.clear();
+        friends.resolve("bob", second.id(), true);
+        em.flush();
+        em.clear();
+        assertThat(em.find(FriendRequestEntity.class, second.id()).isResolved()).isTrue();
+        assertThat(friends.list("alice")).containsExactly("bob");
+        assertThat(friends.list("bob")).containsExactly("alice");
+        friends.remove("bob", "alice");
         em.flush();
         em.clear();
         assertThat(friends.list("alice")).isEmpty();
-        assertThatThrownBy(() -> friends.add("alice", "alice")).isInstanceOf(ResponseStatusException.class);
+        assertThat(friends.list("bob")).isEmpty();
     }
 
     @Test

@@ -238,16 +238,25 @@ export function createGame() {
 		}
 	}
 
+	const pollDelay = $derived.by(() => {
+		if (!game || game.result || mine || offline) return 800;
+		const minutes = parseInt(selected, 10);
+		return minutes <= 1 ? 200 : minutes <= 3 ? 400 : minutes <= 5 ? 600 : 800;
+	});
+	$effect(() => {
+		const poll = setInterval(() => {
+			if (auth.authenticated && (offline || waiting || game && !game.result)) void send();
+		}, pollDelay);
+		return () => clearInterval(poll);
+	});
+
 	let funMode = $state(false);
 	onMount(() => {
 		funMode = localStorage.getItem('funMode') === 'on';
 		ready = true;
 		void send();
-		const poll = setInterval(() => {
-			if (auth.authenticated && (offline || waiting || game && !game.result)) void send();
-		}, 800);
 		const timer = setInterval(() => { elapsed = performance.now()-synced; }, 100);
-		return () => { sequence++; clearInterval(poll); clearInterval(timer); };
+		return () => { sequence++; clearInterval(timer); };
 	});
 
 	return {

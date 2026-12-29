@@ -30,6 +30,22 @@
 			{:else if friends.loading}
 				<p>Barátok betöltése…</p>
 			{:else}
+				{#if friends.incoming.length}
+					<h2 class="mt-8 mb-2 text-base">Beérkezett kérelmek</h2>
+					{#each friends.incoming as item (item.id)}
+						<div class="flex flex-wrap items-center gap-2 py-2">
+							<a class="mr-auto text-leaf-300 wrap-anywhere" href={profileLink(item.sender)}>{item.sender}</a>
+							<button class="action" disabled={friends.saving} onclick={() => friends.resolve(item.id, true)}>Elfogadás</button>
+							<button class="remove" disabled={friends.saving} onclick={() => friends.resolve(item.id, false)}>Elutasítás</button>
+						</div>
+					{/each}
+				{/if}
+				{#if friends.outgoing.length}
+					<h2 class="mt-8 mb-2 text-base">Elküldött kérelmek</h2>
+					{#each friends.outgoing as item (item.id)}
+						<a class="block py-2 text-leaf-300 wrap-anywhere" href={profileLink(item.recipient)}>{item.recipient}</a>
+					{/each}
+				{/if}
 				<h2 class="mt-8 mb-2 text-base">Barátlista ({friends.names.length})</h2>
 				{#each friends.names as name (name)}
 					<div class="flex items-center gap-3 border-0 border-t border-solid border-panel-border py-3">
@@ -37,10 +53,10 @@
 							<img src="/images/default-avatar.png" alt="" class="size-10 rounded-full" />
 							<span class="truncate">{name}</span>
 						</a>
-						<button class="remove" disabled={friends.saving} onclick={() => friends.update(name, false)}>Eltávolítás</button>
+						<button class="remove" disabled={friends.saving} onclick={() => friends.remove(name)}>Eltávolítás</button>
 					</div>
 				{:else}
-					<p class="text-sm text-stone-400">Még nincs barátod a listán. Keress rá egy játékosra, és add hozzá a profilján.</p>
+					<p class="text-sm text-stone-400">A lista még üres. Barátkérelmet a játékos profilján küldhetsz.</p>
 				{/each}
 			{/if}
 		</section>

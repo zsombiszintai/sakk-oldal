@@ -32,11 +32,12 @@ class LiveGameTest {
     final HttpClient client = HttpClient.newHttpClient();
     final URI endpoint = URI.create("http://127.0.0.1:39122/api/game");
 
-    JsonNode social(String user, String method, String path, int status) throws Exception {
+    JsonNode social(String user, String method, String path, int status, String... body) throws Exception {
         var request = HttpRequest.newBuilder(endpoint.resolve("/api/" + path))
                 .header("Authorization", "Bearer " + user)
                 .header("Content-Type", "application/json")
-                .method(method, HttpRequest.BodyPublishers.noBody()).build();
+                .method(method, body.length == 0 ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body[0])).build();
         var response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(status, response.statusCode(), response.body());
         return status == 200 ? mapper.readTree(response.body()) : null;
@@ -81,10 +82,19 @@ class LiveGameTest {
             profile("bob");
             assertEquals(1200, social("alice","GET","profile/bob",200).at("/ratings/BLITZ").asInt());
             social("alice","GET","profile/unknown",404);
-            social("alice","PUT","friends/alice",400);
-            social("alice","PUT","friends/bob",204);
+            social("alice","POST","friendrequest/alice",400);
+            social("alice","POST","friendrequest/bob",204);
+            social("alice","POST","friendrequest/bob",409);
+            social("bob","POST","friendrequest/alice",409);
+            assertTrue(social("alice","GET","friends",200).isEmpty());
+            var incoming = social("bob","GET","friendrequest",200).get(0);
+            assertEquals("alice",incoming.get("sender").asText());
+            String request = "friendrequest/" + incoming.get("id").asLong();
+            social("alice","PUT",request,404,"true");
+            social("bob","PUT",request,204,"true");
+            social("bob","PUT",request,404,"false");
             assertEquals("bob", social("alice","GET","friends",200).get(0).asText());
-            assertTrue(social("bob","GET","friends",200).isEmpty());
+            assertEquals("alice", social("bob","GET","friends",200).get(0).asText());
             social("alice","DELETE","friends/bob",204);
             assertTrue(social("alice","GET","friends",200).isEmpty());
             String code = send("alice","host","").get("code").asText();

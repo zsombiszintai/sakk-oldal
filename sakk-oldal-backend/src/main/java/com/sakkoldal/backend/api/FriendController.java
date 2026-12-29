@@ -11,23 +11,34 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/friends")
+@RequestMapping("/api")
 public class FriendController {
     private final FriendService friends;
     private final CurrentUser currentUser;
 
-    @GetMapping
+    @GetMapping("/friends")
     public List<String> listFriends(@AuthenticationPrincipal Jwt jwt) {
         return friends.list(currentUser.subject(jwt));
     }
 
-    @PutMapping("/{username}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addFriend(@AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
-        friends.add(currentUser.subject(jwt), username);
+    @GetMapping("/friendrequest")
+    public List<FriendService.Pending> pending(@AuthenticationPrincipal Jwt jwt) {
+        return friends.pending(currentUser.subject(jwt));
     }
 
-    @DeleteMapping("/{username}")
+    @PostMapping("/friendrequest/{username}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void send(@AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
+        friends.send(currentUser.subject(jwt), username);
+    }
+
+    @PutMapping("/friendrequest/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resolve(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @RequestBody boolean accept) {
+        friends.resolve(currentUser.subject(jwt), id, accept);
+    }
+
+    @DeleteMapping("/friends/{username}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeFriend(@AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
         friends.remove(currentUser.subject(jwt), username);

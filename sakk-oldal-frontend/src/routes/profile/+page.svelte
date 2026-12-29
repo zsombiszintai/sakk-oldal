@@ -89,10 +89,14 @@
 						<button onclick={friends.load}>Barátlista újratöltése</button>
 					{:else if friends.names.includes(username)}
 						<a class="friend" href="/friends">✓ Barátok</a>
+					{:else if friends.outgoing.some(r => r.recipient === username)}
+						<span class="friend">Kérelem elküldve</span>
+					{:else if friends.incoming.some(r => r.sender === username)}
+						<a class="friend" href="/friends">Kérelem elbírálása</a>
 					{:else}
 						<button disabled={friends.loading || friends.saving || !profile.data}
-							onclick={() => friends.update(username,true)}>
-							{friends.saving ? 'Hozzáadás…' : '+ Barát hozzáadása'}
+							onclick={() => friends.send(username)}>
+							{friends.saving ? 'Küldés…' : 'Barátkérelem küldése'}
 						</button>
 					{/if}
 				</header>
