@@ -31,17 +31,32 @@
 	.history-toggle { @apply hidden; }
 	h1, header { @apply m-0 flex items-center justify-between text-xl font-semibold; }
 	small { @apply text-sm text-sand; }
-	dialog { @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[86vw] max-w-[340px] border-0 bg-panel p-4 text-stone-100; }
+	.history-drawer { @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[86vw] max-w-[340px] border-0 bg-panel p-4 text-stone-100; }
 	dialog::backdrop { @apply bg-black/65; }
 	header button { @apply size-11 rounded-lg border-0 bg-surface text-2xl text-inherit; }
 	.move-heading,.pair { @apply grid grid-cols-[20%_40%_40%] items-center tabular-nums; }
 	.move-heading { @apply mt-4 mb-1.5 text-xs text-stone-400; }
-	.move-list { @apply min-h-[100px] max-h-[calc(100svh-340px)] overflow-auto text-[15px]; scrollbar-width:thin }
+	.move-list { @apply min-h-[100px] max-h-[calc(100svh-440px)] overflow-auto text-[15px]; scrollbar-width:thin }
 	dialog .move-list { @apply max-h-[calc(100dvh-130px)]; }
 	.move-list p { @apply text-sm text-stone-400; }
 	.pair:nth-child(odd) { @apply bg-surface; }
 	.pair span,.move-heading span { @apply px-1.5 py-2; }
 	.pair span:first-child { @apply text-xs text-stone-400; }
-	.latest { @apply rounded-md bg-wood/50 text-orange-200; }
+	.pair button { @apply cursor-pointer border-0 bg-transparent px-1.5 py-2 text-left text-sm text-inherit; }
+	.pair button:hover { @apply bg-wood/30; }
+	.timeline { @apply col-span-full mt-3 flex items-center justify-between gap-1 border-0 border-t border-solid border-panel-border pt-3; }
+	.timeline button { @apply min-h-10 flex-1 cursor-pointer rounded-md border-0 bg-surface text-2xl text-stone-100; }
+	.timeline button:enabled:hover { @apply bg-wood; }
+	.timeline button:disabled { @apply cursor-default opacity-40; }
+	.resign-area { @apply mt-4 border-0 border-t border-solid border-panel-border pt-4; }
+	.resign { @apply w-full cursor-pointer rounded-lg border border-solid border-red-400/40 bg-red-950/40 p-3 font-semibold text-red-200; }
+	.resign:hover { @apply bg-red-900/60; }
+	.resign-dialog { @apply fixed inset-0 m-auto w-[85vw] max-w-sm rounded-2xl border border-solid border-panel-border bg-panel p-6 text-stone-100 shadow-2xl; }
+	.resign-dialog .action { @apply mt-0; }
+	@media(max-width:850px), (max-height:540px) and (orientation:landscape) {
+		.timeline,.resign-area { @apply m-0 border-0 p-0; }
+		.resign { @apply text-sm; }
+	}
+	.pair .latest { @apply rounded-md bg-wood/50 text-orange-200; }
 	.result { @apply mt-3.5 block text-center text-orange-200; }
 }
