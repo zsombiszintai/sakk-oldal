@@ -2,6 +2,7 @@
 	import { auth } from '#lib/auth.svelte.js';
 	import { profile, categories, refreshProfile, type Category } from '#lib/profile.svelte.js';
 	const labels = { win:'Győzelem', draw:'Döntetlen', loss:'Vereség' };
+	const resultOrder = ['win', 'draw', 'loss'] as const;
 	const data = $derived(profile.data);
 	const total = $derived(data ? Object.values(data.totals).reduce((a,b) => a+b,0) : 0);
 	const date = new Intl.DateTimeFormat('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -20,9 +21,8 @@
 		<header>
 			<img width="66" height="66" src="/images/default-avatar.png" alt="" />
 			<div><small>SAJÁT PROFIL</small>
-				<h1>{auth.username}{#if data} <span title="Blitz">&nbsp;({data.ratings.BLITZ})</span>{/if}</h1>
+				<h1>{auth.username}</h1>
 			</div>
-			<a href="/game">Játék indítása</a>
 		</header>
 		{#if profile.error}
 			<p role="alert">Nem sikerült frissíteni a profilt. <button onclick={refreshProfile}>Újra</button></p>
@@ -44,15 +44,16 @@
 				{/each}
 			</div>
 			<section>
-				<h2>Eredmények <span>{total} parti</span></h2>
+				<h2>Eredmények <span>{total} mérkőzés</span></h2>
 				<div class="bar" aria-hidden="true">
-					{#each Object.entries(data.totals) as [key,n]}
+					{#each resultOrder as key}
+						{@const n = data.totals[key]}
 						<div class={key} style:width={total ? n/total*100+'%' : '0'}></div>
 					{/each}
 				</div>
 				<div class="summary">
-					{#each Object.entries(labels) as [key,label]}
-						<div class={key}>{label} <b>{data.totals[key as keyof typeof labels]}</b></div>
+					{#each resultOrder as key}
+						<div class={key}>{labels[key]} <b>{data.totals[key]}</b></div>
 					{/each}
 				</div>
 			</section>

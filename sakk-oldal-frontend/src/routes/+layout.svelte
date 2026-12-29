@@ -54,7 +54,7 @@
 
 		<div class="account">
 			{#if ready && auth.authenticated && expanded}
-				<a class="username" href="/profile">{auth.username}{#if profile.data} <span title="Blitz">&nbsp;({profile.data.ratings.BLITZ})</span>{/if}</a>
+				<a class="username" href="/profile">{auth.username}</a>
 			{/if}
 			<button class="account-button" disabled={!ready || auth.loading || auth.pending || !!auth.error}
 				onclick={() => auth.authenticated ? auth.logout() : auth.login()}
