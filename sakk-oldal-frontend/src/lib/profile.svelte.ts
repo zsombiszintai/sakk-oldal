@@ -20,9 +20,8 @@ export async function refreshProfile() {
 	try {
 		const token = await auth.getAccessToken();
 		if (!token) throw Error();
-		const response = await fetch('/api/game', {
-			method:'POST', headers: { Authorization:'Bearer '+token, 'Content-Type':'application/json' },
-			body: JSON.stringify({action:'profile'}), signal:AbortSignal.timeout(6000)
+		const response = await fetch('/api/profile', {
+			headers: { Authorization:'Bearer '+token }, signal:AbortSignal.timeout(6000)
 		});
 		if (!response.ok) throw Error();
 		const data = await response.json();

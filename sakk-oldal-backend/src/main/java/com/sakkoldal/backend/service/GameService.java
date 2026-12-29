@@ -57,7 +57,6 @@ public class GameService {
         boolean match = Set.of("find","join","host").contains(Objects.toString(cmd.action(),""));
         if (match) lobby.findLockedById(1).orElseThrow();
         var user = users.findByKeycloakSub(subject).orElse(null);
-        if ("profile".equals(cmd.action())) return players.profile(user);
         if (user == null) {
             if (!match) return Map.of();
             user = new UserEntity();

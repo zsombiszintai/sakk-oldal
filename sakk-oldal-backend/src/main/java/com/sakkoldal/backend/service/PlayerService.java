@@ -7,12 +7,14 @@ import lombok.RequiredArgsConstructor;
 import static com.sakkoldal.backend.model.enums.GameStatus.FINISHED;
 import static com.sakkoldal.backend.model.enums.GameResult.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class PlayerService {
     private final GameRepository games;
+    private final UserRepository users;
     private final GameRatingChangeRepository changes;
     private final UserRatingRepository ratingsRepository;
 
@@ -78,7 +80,9 @@ public class PlayerService {
     public record Recent(Long id, String date, String opponent, boolean white, String control,
                          String outcome, Integer delta, Integer opponentRating) {}
 
-    public Map<String,Object> profile(UserEntity user) {
+    @Transactional
+    public Map<String,Object> profile(String subject) {
+        var user = users.findByKeycloakSub(subject).orElse(null);
         var ratings = new EnumMap<RatingCategory,Integer>(RatingCategory.class);
         var totals = new HashMap<>(Map.of("win",0L,"draw",0L,"loss",0L));
         var recent = new ArrayList<Recent>();

@@ -24,7 +24,7 @@
 	}
 </script>
 
-<svelte:head><title>Beállítások · Sakk</title></svelte:head>
+<svelte:head><title>Beállítások</title></svelte:head>
 
 <main class="mx-auto max-w-xl px-5 py-10">
 	<h1 class="mb-6 text-2xl font-bold">Beállítások</h1>
@@ -35,7 +35,6 @@
 				{enabled ? 'Bekapcsolva' : 'Kikapcsolva'}
 			</span>
 		</div>
-		<p class="mt-2 mb-5 text-sm text-[#a2aca2]">Hibás lépésnél egy másodpercre felugrik egy kép a sakktábla fölé.</p>
 		{#if !enabled}
 			<label class="block text-sm">Jelszó a bekapcsoláshoz
 				<input type="password" required autocomplete="off" bind:value={password}

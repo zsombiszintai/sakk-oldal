@@ -32,6 +32,14 @@ class LiveGameTest {
     final HttpClient client = HttpClient.newHttpClient();
     final URI endpoint = URI.create("http://127.0.0.1:39122/api/game");
 
+    JsonNode profile(String user) throws Exception {
+        var request = HttpRequest.newBuilder(endpoint.resolve("/api/profile"))
+                .header("Authorization", "Bearer " + user).GET().build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        return mapper.readTree(response.body());
+    }
+
     JsonNode send(String user, String action, String fields) throws Exception {
         String body = "{\"control\":\"1+2\",\"action\":\"" + action + "\"" + fields + "}";
         var request = HttpRequest.newBuilder(endpoint).header("Authorization","Bearer " + user)
@@ -59,7 +67,7 @@ class LiveGameTest {
                 catch (java.io.IOException e) { Thread.sleep(100); }
             }
             assertTrue(node.isAlive());
-            assertEquals(1200,send("alice","profile","").at("/ratings/BLITZ").asInt());
+            assertEquals(1200,profile("alice").at("/ratings/BLITZ").asInt());
             String code = send("alice","host","").get("code").asText();
             assertTrue(send("bob","find","").get("waiting").asBoolean());
             send("bob","cancel","");
@@ -83,7 +91,7 @@ class LiveGameTest {
             var end = send(w,"state","").get("game");
             assertTrue(end.get("result").asText().contains("matt"),end.toString());
             assertEquals(4,end.get("moves").size());
-            assertEquals(1200,send(w,"profile","").at("/ratings/BULLET").asInt());
+            assertEquals(1200,profile(w).at("/ratings/BULLET").asInt());
             send(w,"leave",id);
             assertEquals(end.get("result"),send(b,"state","").at("/game/result"));
             send(b,"leave",id);
@@ -93,10 +101,10 @@ class LiveGameTest {
                     java.time.Instant.now().minusSeconds(65),next.get("id").asLong());
             assertTrue(send(w,"state","").at("/game/result").asText().contains("idővel"));
             send(b,"state","");
-            var profile = send(w,"profile","");
+            var profile = profile(w);
             int delta = next.get("color").asText().equals("w") ? 16 : -16;
             assertEquals(1200+delta,profile.at("/ratings/BULLET").asInt());
-            assertEquals(1200-delta,send(b,"profile","").at("/ratings/BULLET").asInt());
+            assertEquals(1200-delta,profile(b).at("/ratings/BULLET").asInt());
             assertEquals(delta,profile.at("/recent/0/delta").asInt());
             assertEquals(1200,profile.at("/recent/0/opponentRating").asInt());
             assertEquals(2,profile.get("recent").size());
