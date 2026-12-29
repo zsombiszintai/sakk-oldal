@@ -11,6 +11,7 @@ services:
       ORIGIN: https://sakk.zsomborszintai.com
       HOST: 0.0.0.0
       PORT: "3000"
+      BACKEND_URL: http://backend-service:8080
     expose:
       - "3000"
     restart: unless-stopped
@@ -24,6 +25,8 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://pg-db:5432/sakk_db
       SPRING_DATASOURCE_USERNAME: sakk
+      RULES_URL: http://frontend-service:3000/api/rules
+      SAKK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-sakk-frontend}
       SAKK_DB_PASSWORD: ${SAKK_DB_PASSWORD:?Set SAKK_DB_PASSWORD in Dokploy Environment}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-https://auth.zsomborszintai.com/realms/sakk-realm}
     expose:
