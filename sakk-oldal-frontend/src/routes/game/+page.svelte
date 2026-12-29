@@ -44,6 +44,29 @@
 	<meta name="description" content="Válassz időbeosztást." />
 </svelte:head>
 
+{#snippet captures(color: 'w' | 'b')}
+	{@const row = session.score[color]}
+	{#if row.pieces.length || row.lead}
+		<div class="flex h-5 min-w-0 items-center gap-1">
+			{#if row.pieces.length}
+				<div class="flex min-w-0 items-center pr-2" role="img"
+					aria-label={'Leütött bábuk: ' + row.pieces.map(type => names[type]).join(', ')}>
+					{#each row.pieces as piece, i}
+						<div class="relative h-5 w-3 min-w-0" class:ml-1={i > 0 && row.pieces[i-1] !== piece}>
+							<div class={['absolute size-5', color === 'w' && 'drop-shadow-[0_0_1px_white]']}>
+								<Piece {piece} white={color === 'b'} />
+							</div>
+						</div>
+					{/each}
+				</div>
+			{/if}
+			{#if row.lead > 0}
+				<span class="shrink-0 text-xs font-semibold text-leaf-300 tabular-nums">+{row.lead}</span>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet history()}
 	<div class="move-heading"><span>#</span><span>Világos</span><span>Sötét</span></div>
 	<div class="move-list">
@@ -137,13 +160,12 @@
 					</div>
 				{/each}
 			</div>
-			<p class="mt-3 mb-0 text-[10px] leading-relaxed text-stone-400">{categories[category(session.selected)]} · Az ellenfélkeresés értékelt, a privát parti barátságos.</p>
 		</fieldset>
 		{#if session.ready && auth.authenticated}
 			<button class="action" disabled={busy} onclick={() => send('find')}>Ellenfél keresése</button>
 			<button class="action secondary" disabled={busy} onclick={() => send('host')}>Privát szoba létrehozása</button>
 			<form class="mt-4 flex gap-1" onsubmit={e => { e.preventDefault(); void send('join'); }}>
-				<input class="min-w-0 w-full rounded-md bg-surface px-2 text-sm" aria-label="Szobakód" placeholder="Szobakód" maxlength="10" bind:value={session.invite} />
+				<input class="min-w-0 w-full rounded-md bg-surface px-2 text-sm text-inherit focus:outline-none!" aria-label="Szobakód" placeholder="Szobakód" maxlength="10" bind:value={session.invite} />
 				<button class="rounded-md bg-wood p-2 text-sm" disabled={busy || session.invite.trim().length !== 10}>Belépés</button>
 			</form>
 		{:else}
@@ -158,7 +180,10 @@
 	<section class="table-area order-first min-w-0 w-full max-w-[min(760px,calc(100svh-180px))] justify-self-center max-[1100px]:max-w-[760px]">
 		<div class:running={game && !game.result && !session.mine} class="player mb-[14px] flex min-h-11 items-center gap-3 max-[480px]:gap-2">
 			<img class="size-11 shrink-0 rounded-full [clip-path:circle(41%)] scale-[1.2] border-0 bg-transparent object-cover shadow-none outline-none ring-0 max-[480px]:size-8" src="/images/default-avatar.png" alt="Opponent avatar" width="44" height="44" />
-			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-stone-400"><strong>{game?.opponent || 'Ellenfél'}{#if game?.ratings}&nbsp;({game.ratings[black?'w':'b']}){/if}</strong></div>
+			<div class="flex min-w-0 flex-1 flex-col">
+				<strong class="truncate text-sm font-semibold">{game?.opponent || 'Ellenfél'}{#if game?.ratings}&nbsp;({game.ratings[black?'w':'b']}){/if}</strong>
+				{@render captures(black ? 'w' : 'b')}
+			</div>
 			<span class="ml-auto rounded-[5px] bg-surface px-[18px] py-2.5 text-[25px] font-semibold text-stone-400 tabular-nums max-[480px]:px-2 max-[480px]:text-[19px]">{clock(black ? 'w':'b')}</span>
 		</div>
 		<div class="board grid aspect-square grid-cols-8 overflow-hidden rounded-[5px] shadow-xl [container-type:inline-size]" role="group" aria-label="Sakktábla">
@@ -203,7 +228,10 @@
 		</div>
 		<div class:running={!!session.mine} class="player mt-[14px] flex min-h-11 items-center gap-3 max-[480px]:gap-2">
 			<img class="size-11 shrink-0 rounded-full [clip-path:circle(41%)] scale-[1.2] border-0 bg-transparent object-cover shadow-none outline-none ring-0 max-[480px]:size-8" src="/images/default-avatar.png" alt="Saját profilkép" width="44" height="44" />
-			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-stone-400"><strong>{#if session.ready && auth.username}<a href="/profile">{auth.username}{#if game?.ratings || profile.data}&nbsp;({game?.ratings?.[black?'b':'w'] ?? profile.data?.ratings[category(session.selected)]}){/if}</a>{:else}Vendég{/if}</strong></div>
+			<div class="flex min-w-0 flex-1 flex-col">
+				<strong class="truncate text-sm font-semibold">{#if session.ready && auth.username}<a href="/profile">{auth.username}{#if game?.ratings || profile.data}&nbsp;({game?.ratings?.[black?'b':'w'] ?? profile.data?.ratings[category(session.selected)]}){/if}</a>{:else}Vendég{/if}</strong>
+				{@render captures(black ? 'b' : 'w')}
+			</div>
 			<span class="ml-auto rounded-[5px] bg-stone-200 px-[18px] py-2.5 text-[25px] font-semibold text-stone-800 tabular-nums max-[480px]:px-2 max-[480px]:text-[19px]" aria-label="Saját idő">{clock(black ? 'b':'w')}</span>
 		</div>
 	</section>

@@ -3,6 +3,7 @@ import { onMount, tick } from 'svelte';
 import { auth } from '#lib/auth.svelte.js';
 import { refreshProfile, type Category } from '#lib/profile.svelte.js';
 import { invalidMove } from './invalidMove';
+import { material } from './material';
 import { premoveTargets, previewMoves, type Premove } from './premove';
 
 export const files = 'abcdefgh';
@@ -75,6 +76,11 @@ export function createGame() {
 	let pending = $state.raw<Move>();
 	const board = $derived(new Chess(pending?.after ?? fen));
 	const shown = $derived(review === undefined ? board : new Chess(positions[review].fen));
+	const score = $derived.by(() => {
+		const history = game?.moves.slice(0, ply) ?? [];
+		if (pending) history.push(pending.san);
+		return material(shown, history);
+	});
 	const lastMove = $derived(review === undefined ? pending?.lan ?? game?.lastMove : positions[review].lastMove);
 	let gesture: { id:number; start:Square; fen:string; x:number; y:number } | undefined;
 	let drag = $state<{x:number;y:number;piece:PieceSymbol;white:boolean;size:number}>();
@@ -266,6 +272,7 @@ export function createGame() {
 		get moves() { return moves; },
 		get lastMove() { return lastMove; },
 		get shown() { return shown; },
+		get score() { return score; },
 		get funMode() { return funMode; },
 		get selected() { return selected; },
 		get invite() { return invite; },

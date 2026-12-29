@@ -39,7 +39,7 @@
 			<label class="block text-sm">Jelszó a bekapcsoláshoz
 				<input type="password" required autocomplete="off" bind:value={password}
 					oninput={() => error = ''} aria-invalid={!!error}
-					class="mt-2 block w-full rounded-md border border-[#454d42] bg-[#101311] p-3" />
+					class="mt-2 block w-full rounded-md border border-[#454d42] bg-[#101311] p-3 text-inherit focus:outline-none!" />
 			</label>
 			{#if error}<p role="alert" class="mt-2 text-sm text-red-300">{error}</p>{/if}
 		{/if}
