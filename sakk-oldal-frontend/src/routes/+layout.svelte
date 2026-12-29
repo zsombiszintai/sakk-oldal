@@ -99,7 +99,14 @@
 	.workspace { min-width: 0; }
 	@media (prefers-reduced-motion: reduce) { .app-shell { transition: none; } }
 
-	@media (max-width: 640px) {
-		.app-shell { --sidebar-width: 220px; }
+	@media (max-width: 850px), (max-height:540px) and (orientation:landscape) {
+		.app-shell, .app-shell.collapsed { display:block; }
+		aside { min-height:0; height:52px; padding:0 12px; flex-direction:row; align-items:center; gap:12px; border:0; border-bottom:1px solid #30372f; }
+		.sidebar-header { height:auto; padding:0; }
+		.brand-icon { font-size:30px; }
+		.toggle, .menu-label, .username, .nav-item:disabled, .account-button span { display:none; }
+		nav, .collapsed nav { margin:0 0 0 auto; }
+		.account { margin:0; padding:0; }
+		.account-button, .nav-item { width:auto; height:40px; margin:0; padding:0 10px; gap:6px; }
 	}
 </style>

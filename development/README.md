@@ -25,7 +25,10 @@ Az `/api` előtag maradjon meg a backendhez továbbított kérésekben.
 A `POST /api/game` kezeli a párosítást, a szobákat és a játékot. Ha csak a
 frontend domainjét állítod be, a Node szerver továbbítja ezt a kérést a
 Spring Bootnak. A lépés ellenőrzéséhez a backend a belső hálózaton hívja a
-`frontend-service:3000/api/rules` végpontot. Mindkét szolgáltatást telepítsd.
+`sakk-internal-frontend:3000/api/rules` végpontot. A frontend a
+`sakk-internal-backend:8080` címen éri el a backendet. Ezek a hálózati
+álnevek csak a sakkprojekt saját `shared_network` hálózatán élnek.
+A Dokploy Domains mezőiben továbbra is a táblázatban szereplő szolgáltatásneveket használd.
 
 5. A DNS-ben a `sakk.zsomborszintai.com` mutasson a Dokploy szerverre.
 6. Ellenőrizd a Keycloak kliensbeállításait a
