@@ -50,6 +50,12 @@
 				</svg>
 				{#if expanded}<span>Profil</span>{/if}
 			</a>
+			<a class="nav-item" href="/friends" aria-current={page.url.pathname === '/friends' ? 'page' : undefined} title="Barátok" aria-label="Barátok">
+				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+					<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 7"/>
+				</svg>
+				{#if expanded}<span>Barátok</span>{/if}
+			</a>
 			<a class="nav-item" href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined} title="Beállítások" aria-label="Beállítások">
 				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
 					<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
@@ -122,7 +128,7 @@
 		.account { margin:0; padding:0; }
 		.account-button, .nav-item { width:auto; height:40px; margin:0; padding:0 10px; gap:6px; }
 	}
-	@media(max-width:560px) {
+	@media(max-width:680px) {
 		.nav-item span { display:none }
 	}
 	@media(max-width:400px) {

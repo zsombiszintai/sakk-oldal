@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import static com.sakkoldal.backend.model.enums.GameStatus.FINISHED;
 import static com.sakkoldal.backend.model.enums.GameResult.*;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
@@ -15,6 +17,7 @@ import java.util.*;
 public class PlayerService {
     private final GameRepository games;
     private final UserRepository users;
+    private final LobbyLockRepository lobby;
     private final GameRatingChangeRepository changes;
     private final UserRatingRepository ratingsRepository;
 
@@ -47,7 +50,6 @@ public class PlayerService {
 
     public record Ratings(int w, int b, RatingCategory category) {}
 
-    // Called while the game row is locked, once per transition to FINISHED.
     public Ratings ratings(GameEntity game, boolean finishedNow) {
         var category = category(game);
         var all = ratingsRepository.findByCategoryAndUserIn(category,List.of(game.getWhitePlayer(),game.getBlackPlayer()));
@@ -81,8 +83,27 @@ public class PlayerService {
                          String outcome, Integer delta, Integer opponentRating) {}
 
     @Transactional
-    public Map<String,Object> profile(String subject) {
+    public Map<String,Object> profile(String subject, String username) {
         var user = users.findByKeycloakSub(subject).orElse(null);
+        if (user == null && username != null && !username.isBlank()) {
+            lobby.findLockedById(1).orElseThrow();
+            user = users.findByKeycloakSub(subject).orElseGet(() -> {
+                var player = new UserEntity();
+                player.setKeycloakSub(subject);
+                player.setUsername(username);
+                return users.save(player);
+            });
+        }
+        return statistics(user);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> profileByUsername(String username) {
+        return statistics(users.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+
+    private Map<String,Object> statistics(UserEntity user) {
         var ratings = new EnumMap<RatingCategory,Integer>(RatingCategory.class);
         var totals = new HashMap<>(Map.of("win",0L,"draw",0L,"loss",0L));
         var recent = new ArrayList<Recent>();

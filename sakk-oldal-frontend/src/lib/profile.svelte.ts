@@ -3,7 +3,7 @@ import { auth } from './auth.svelte.js';
 export const categories = { BULLET:'Bullet', BLITZ:'Blitz', RAPID:'Rapid' };
 export type Category = keyof typeof categories;
 export type Outcome = 'win' | 'draw' | 'loss';
-type Profile = {
+export type Profile = {
 	ratings: Record<Category, number>;
 	totals: Record<Outcome,number>;
 	recent: { date:string; opponent:string; white:boolean; control:string; outcome:Outcome;

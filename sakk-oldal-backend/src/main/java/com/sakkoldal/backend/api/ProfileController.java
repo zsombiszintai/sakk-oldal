@@ -16,6 +16,12 @@ public class ProfileController {
 
     @GetMapping("/api/profile")
     public Map<String,Object> profile(@AuthenticationPrincipal Jwt jwt) {
-        return players.profile(currentUser.subject(jwt));
+        return players.profile(currentUser.subject(jwt), jwt.getClaimAsString("preferred_username"));
+    }
+
+    @GetMapping("/api/profile/{username}")
+    public Map<String,Object> player(@AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
+        currentUser.subject(jwt);
+        return players.profileByUsername(username);
     }
 }

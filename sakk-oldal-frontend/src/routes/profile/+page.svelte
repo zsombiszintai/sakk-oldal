@@ -1,80 +1,120 @@
 <script lang="ts">
 	import { auth } from '#lib/auth.svelte.js';
-	import { profile, categories, refreshProfile, type Category } from '#lib/profile.svelte.js';
+	import { profile, categories, refreshProfile, type Profile, type Category } from '#lib/profile.svelte.js';
 	const labels = { win:'Győzelem', draw:'Döntetlen', loss:'Vereség' };
 	const resultOrder = ['win', 'draw', 'loss'] as const;
-	const data = $derived(profile.data);
-	const total = $derived(data ? Object.values(data.totals).reduce((a,b) => a+b,0) : 0);
+	import { page } from '$app/state';
+	import { createFriends, loadPlayer, profileLink } from '#lib/friends.svelte.js';
+
+	const friends = createFriends();
+	const username = $derived(page.url.searchParams.get('user') || auth.username);
+	const own = $derived(username === auth.username);
+	let retry = $state(0);
+	const player = $derived.by(() => {
+		if (!auth.authenticated || own) return;
+		void retry;
+		return loadPlayer(username);
+	});
 	const date = new Intl.DateTimeFormat('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 </script>
 
-<svelte:head><title>Profil · Sakk</title></svelte:head>
+<svelte:head><title>{username || 'Profil'} · Sakk</title></svelte:head>
+
+{#snippet statistics(data: Profile)}
+	{@const total = Object.values(data.totals).reduce((a,b) => a+b,0)}
+	<div class="ratings">
+		{#each Object.entries(categories) as [key,label]}
+			<article>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+					{#if key==='BLITZ'}<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>
+					{:else if key==='BULLET'}<path d="M4 13 14 3h7v7L11 20zM8 9l7 7M3 19l-1 1m5 0-2 2"/>
+					{:else}<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>{/if}
+				</svg>
+				{label}
+				<strong>{data.ratings[key as Category]}</strong>
+			</article>
+		{/each}
+	</div>
+	<section>
+		<h2>Eredmények <span>{total} mérkőzés</span></h2>
+		<div class="bar" aria-hidden="true">
+			{#each resultOrder as key}
+				{@const n = data.totals[key]}
+				<div class={key} style:width={total ? n/total*100+'%' : '0'}></div>
+			{/each}
+		</div>
+		<div class="summary">
+			{#each resultOrder as key}
+				<div class={key}>{labels[key]} <b>{data.totals[key]}</b></div>
+			{/each}
+		</div>
+	</section>
+	<section>
+		<h2>Legutóbbi mérkőzések</h2>
+		{#each data.recent as match}
+			<div class="row">
+				<div class="opponent">
+					<i class:white={match.white} title={match.white?'Világossal':'Sötéttel'}></i>
+					<a href={profileLink(match.opponent)}>{match.opponent}</a>{match.opponentRating != null ? ' ('+match.opponentRating+')' : ''}
+				</div>
+				<time datetime={match.date}>{date.format(new Date(match.date))}</time>
+				<span>{match.control}</span>
+				<b class={match.outcome}>{labels[match.outcome]}</b>
+				<span class="change">{match.delta == null ? '–' : (match.delta>0?'+':'')+match.delta}</span>
+			</div>
+		{:else}
+			<p>Még nincs befejezett mérkőzés.</p>
+		{/each}
+	</section>
+{/snippet}
 
 <main>
 	{#if auth.loading}
 		<p>Profil betöltése…</p>
 	{:else if !auth.authenticated}
-		<h1>Saját profil</h1>
-		<p>{auth.error || 'Jelentkezz be a statisztikák és a korábbi partik megtekintéséhez.'}</p>
+		<h1>Profil</h1>
+		<p>{auth.error || 'Jelentkezz be a profil megtekintéséhez.'}</p>
 		<button onclick={auth.login}>Bejelentkezés</button>
+	{:else if player}
+		{#key username}
+			{#await player}
+				<p>Profil betöltése…</p>
+			{:then data}
+				<header>
+					<img width="66" height="66" src="/images/default-avatar.png" alt="" />
+					<div><small>JÁTÉKOS</small><h1>{username}</h1></div>
+					{#if profile.error && !profile.data}
+						<button onclick={refreshProfile}>Saját profil újratöltése</button>
+					{:else if friends.error}
+						<button onclick={friends.load}>Barátlista újratöltése</button>
+					{:else if friends.names.includes(username)}
+						<a class="friend" href="/friends">✓ Barátok</a>
+					{:else}
+						<button disabled={friends.loading || friends.saving || !profile.data}
+							onclick={() => friends.update(username,true)}>
+							{friends.saving ? 'Hozzáadás…' : '+ Barát hozzáadása'}
+						</button>
+					{/if}
+				</header>
+				{#if friends.error}<p role="alert">{friends.error}</p>{/if}
+				{@render statistics(data)}
+			{:catch error}
+				<h1>{username}</h1>
+				<p role="alert">{error instanceof Error ? error.message : 'Nem sikerült betölteni a profilt.'}</p>
+				<a href="/friends">Barátok</a> <button onclick={() => retry++}>Újra</button>
+			{/await}
+		{/key}
 	{:else}
 		<header>
 			<img width="66" height="66" src="/images/default-avatar.png" alt="" />
-			<div><small>SAJÁT PROFIL</small>
-				<h1>{auth.username}</h1>
-			</div>
+			<div><small>SAJÁT PROFIL</small><h1>{auth.username}</h1></div>
 		</header>
 		{#if profile.error}
 			<p role="alert">Nem sikerült frissíteni a profilt. <button onclick={refreshProfile}>Újra</button></p>
-		{:else if !data}
+		{:else if !profile.data}
 			<p>Profil betöltése…</p>
 		{/if}
-		{#if data}
-			<div class="ratings">
-				{#each Object.entries(categories) as [key,label]}
-					<article>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-							{#if key==='BLITZ'}<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>
-							{:else if key==='BULLET'}<path d="M4 13 14 3h7v7L11 20zM8 9l7 7M3 19l-1 1m5 0-2 2"/>
-							{:else}<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>{/if}
-						</svg>
-						{label}
-						<strong>{data.ratings[key as Category]}</strong>
-					</article>
-				{/each}
-			</div>
-			<section>
-				<h2>Eredmények <span>{total} mérkőzés</span></h2>
-				<div class="bar" aria-hidden="true">
-					{#each resultOrder as key}
-						{@const n = data.totals[key]}
-						<div class={key} style:width={total ? n/total*100+'%' : '0'}></div>
-					{/each}
-				</div>
-				<div class="summary">
-					{#each resultOrder as key}
-						<div class={key}>{labels[key]} <b>{data.totals[key]}</b></div>
-					{/each}
-				</div>
-			</section>
-			<section>
-				<h2>Legutóbbi mérkőzéseid</h2>
-				{#each data.recent as match}
-					<div class="row">
-						<div class="opponent">
-							<i class:white={match.white} title={match.white?'Világossal':'Sötéttel'}></i>
-							{match.opponent}{match.opponentRating != null ? ' ('+match.opponentRating+')' : ''}
-						</div>
-						<time datetime={match.date}>{date.format(new Date(match.date))}</time>
-						<span>{match.control}</span>
-						<b class={match.outcome}>{labels[match.outcome]}</b>
-						<span class="change">{match.delta == null ? '–' : (match.delta>0?'+':'')+match.delta}</span>
-					</div>
-				{:else}
-					<p>Az első befejezett mérkőzésed itt fog megjelenni.</p>
-				{/each}
-			</section>
-		{/if}
+		{#if profile.data}{@render statistics(profile.data)}{/if}
 	{/if}
 </main>
 
@@ -86,9 +126,12 @@
 	img { clip-path:circle(41%) }
 	small { color:#c69a75; font-size:10px; font-weight:700; letter-spacing:.15em }
 	h1,h2 { margin:0; font-size:clamp(20px,3vw,30px); overflow-wrap:anywhere }
-	h1 span { color:#d5b294; font-weight:400 }
-	a,button { margin-left:auto; background:#825635; color:#fff5e9; border:1px solid #977254; padding:12px 16px; border-radius:8px; text-decoration:none; white-space:nowrap; font-size:14px; cursor:pointer }
-	a:hover,button:hover { background:#996844 }
+	a { color:var(--color-leaf-300); text-decoration:none }
+	a:hover { text-decoration:underline }
+	.friend { margin-left:auto; white-space:nowrap }
+	button:disabled { opacity:.6; cursor:default }
+	button { margin-left:auto; background:#825635; color:#fff5e9; border:1px solid #977254; padding:12px 16px; border-radius:8px; text-decoration:none; white-space:nowrap; font-size:14px; cursor:pointer }
+	button:hover { background:#996844 }
 	.ratings { display:grid; grid-template-columns:repeat(3,1fr); gap:12px }
 	article,section { background:#181d19; border:1px solid #30372f; border-radius:12px; padding:22px }
 	article { color:#c2cbbf; font-size:14px }
@@ -112,7 +155,7 @@
 	@media(max-width:680px), (min-width:851px) and (max-width:1000px) {
 		header { gap:8px; flex-wrap:wrap; margin-bottom:16px }
 		img { width:44px; height:44px }
-		a { font-size:12px; padding:12px 9px }
+		button { font-size:12px; padding:12px 9px }
 		.ratings { gap:6px }
 		article { padding:14px 4px; text-align:center; font-size:12px }
 		strong { font-size:23px }

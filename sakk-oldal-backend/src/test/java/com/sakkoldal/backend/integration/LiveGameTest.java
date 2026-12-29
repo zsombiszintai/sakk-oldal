@@ -32,6 +32,16 @@ class LiveGameTest {
     final HttpClient client = HttpClient.newHttpClient();
     final URI endpoint = URI.create("http://127.0.0.1:39122/api/game");
 
+    JsonNode social(String user, String method, String path, int status) throws Exception {
+        var request = HttpRequest.newBuilder(endpoint.resolve("/api/" + path))
+                .header("Authorization", "Bearer " + user)
+                .header("Content-Type", "application/json")
+                .method(method, HttpRequest.BodyPublishers.noBody()).build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(status, response.statusCode(), response.body());
+        return status == 200 ? mapper.readTree(response.body()) : null;
+    }
+
     JsonNode profile(String user) throws Exception {
         var request = HttpRequest.newBuilder(endpoint.resolve("/api/profile"))
                 .header("Authorization", "Bearer " + user).GET().build();
@@ -68,6 +78,15 @@ class LiveGameTest {
             }
             assertTrue(node.isAlive());
             assertEquals(1200,profile("alice").at("/ratings/BLITZ").asInt());
+            profile("bob");
+            assertEquals(1200, social("alice","GET","profile/bob",200).at("/ratings/BLITZ").asInt());
+            social("alice","GET","profile/unknown",404);
+            social("alice","PUT","friends/alice",400);
+            social("alice","PUT","friends/bob",204);
+            assertEquals("bob", social("alice","GET","friends",200).get(0).asText());
+            assertTrue(social("bob","GET","friends",200).isEmpty());
+            social("alice","DELETE","friends/bob",204);
+            assertTrue(social("alice","GET","friends",200).isEmpty());
             String code = send("alice","host","").get("code").asText();
             assertTrue(send("bob","find","").get("waiting").asBoolean());
             send("bob","cancel","");

@@ -4,6 +4,7 @@
 	import { auth } from '#lib/auth.svelte.js';
 	import { tick } from 'svelte';
 	import Piece from './Piece.svelte';
+	import { profileLink } from '#lib/friends.svelte.js';
 	import { createGame, files } from './game.svelte.js';
 
 	const session = createGame();
@@ -160,7 +161,7 @@
 			<button class="action secondary" disabled={busy} onclick={() => send('host')}>Privát szoba létrehozása</button>
 			<form class="mt-4 flex gap-1" onsubmit={e => { e.preventDefault(); void send('join'); }}>
 				<input class="min-w-0 w-full rounded-md bg-surface px-2 text-sm text-inherit focus:outline-none!" aria-label="Szobakód" placeholder="Szobakód" maxlength="10" bind:value={session.invite} />
-				<button class="rounded-md bg-wood p-2 text-sm" disabled={busy || session.invite.trim().length !== 10}>Belépés</button>
+				<button class="rounded-md bg-wood p-2 text-sm text-cream" disabled={busy || session.invite.trim().length !== 10}>Belépés</button>
 			</form>
 		{:else}
 			<button class="action" disabled={!session.ready || auth.loading} onclick={auth.login}>Bejelentkezés a játékhoz</button>
@@ -175,7 +176,7 @@
 		<div class:running={game && !game.result && !session.mine} class="player mb-[14px] flex min-h-11 items-center gap-3 max-[480px]:gap-2">
 			<img class="size-11 shrink-0 rounded-full [clip-path:circle(41%)] scale-[1.2] border-0 bg-transparent object-cover shadow-none outline-none ring-0 max-[480px]:size-8" src="/images/default-avatar.png" alt="Opponent avatar" width="44" height="44" />
 			<div class="flex min-w-0 flex-1 flex-col">
-				<strong class="truncate text-sm font-semibold">{game?.opponent || 'Ellenfél'}{#if game?.ratings}&nbsp;({game.ratings[black?'w':'b']}){/if}</strong>
+				<strong class="truncate text-sm font-semibold">{#if game}<a href={profileLink(game.opponent)}>{game.opponent}</a>{:else}Ellenfél{/if}{#if game?.ratings}&nbsp;({game.ratings[black?'w':'b']}){/if}</strong>
 				{@render captures(black ? 'w' : 'b')}
 			</div>
 			<span class="ml-auto rounded-[5px] bg-surface px-[18px] py-2.5 text-[25px] font-semibold text-stone-400 tabular-nums max-[480px]:px-2 max-[480px]:text-[19px]">{clock(black ? 'w':'b')}</span>
