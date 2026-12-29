@@ -50,6 +50,12 @@
 				</svg>
 				{#if expanded}<span>Profil</span>{/if}
 			</a>
+			<a class="nav-item" href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined} title="Beállítások" aria-label="Beállítások">
+				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+					<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+				</svg>
+				{#if expanded}<span>Beállítások</span>{/if}
+			</a>
 		</nav>
 
 		<div class="account">
@@ -115,6 +121,9 @@
 		nav, .collapsed nav { display:flex; margin:0 0 0 auto; }
 		.account { margin:0; padding:0; }
 		.account-button, .nav-item { width:auto; height:40px; margin:0; padding:0 10px; gap:6px; }
+	}
+	@media(max-width:560px) {
+		.nav-item span { display:none }
 	}
 	@media(max-width:400px) {
 		.brand-name { display:none }

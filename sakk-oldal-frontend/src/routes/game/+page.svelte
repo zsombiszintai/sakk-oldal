@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { profile, refreshProfile, category, categories, type Category } from '#lib/profile.svelte.js';
 	import Piece from './Piece.svelte';
+	import { invalidMove } from './invalidMove';
 	import { onMount, tick } from 'svelte';
 	import { auth } from '#lib/auth.svelte.js';
 
@@ -77,7 +78,10 @@
 			const data = await response.json();
 			if (version !== sequence) return;
 			offline = false;
-			if (data.error) message = data.error;
+			if (action === 'move' && data.error && from && data.game?.fen === game?.fen) {
+				promote = undefined;
+				invalidMove(from);
+			} else if (data.error) message = data.error;
 			if (data.game?.fen !== game?.fen || data.game?.result) {
 				from = promote = undefined;
 				message = data.error || '';
@@ -123,25 +127,27 @@
 		gesture = drag = undefined;
 		if (!target || initial !== fen || (moved && target === start)) return;
 		if (start !== target && board.get(start)?.color === game?.color) from = start;
-		clickSquare(target);
+		clickSquare(target, moved);
 	}
 
-	function clickSquare(to: Square) {
+	function clickSquare(to: Square, dragged = false) {
 		if (!mine || busy || promote) return;
 		message = '';
 		const move = moves.find(m => m.to === to);
 		if (move?.promotion) promote = to;
 		else if (move) void send('move', to);
 		else if (from === to) from = undefined;
-		else if (board.get(to)?.color === game?.color) {
+		else if (!dragged && board.get(to)?.color === game?.color) {
 			from = to;
-			if (!moves.length) message = board.inCheck() ? 'Sakkban vagy. Válassz olyan lépést, amely kivédi.' : 'Ezzel a bábuval most nincs szabályos lépés.';
+			if (!moves.length) invalidMove(to);
 		} else if (from) {
-			message = board.inCheck() ? 'A lépés után sakkban maradnál.' : 'Ide nem léphetsz. Válassz egy jelölt mezőt.';
+			invalidMove(from);
 		}
 	}
 
+	let funMode = $state(false);
 	onMount(() => {
+		funMode = localStorage.getItem('funMode') === 'on';
 		ready = true;
 		void send();
 		const poll = setInterval(() => {
@@ -258,6 +264,10 @@
 					{/if}
 				</button>
 			{/each}
+			{#if funMode}
+				<img data-fun-mode src="/images/fun-mode.jpg" alt=""
+					class="pointer-events-none absolute inset-0 z-30 m-auto w-2/5 rounded-xl opacity-0 shadow-2xl" />
+			{/if}
 			{#if promote}
 				<div class="promotion">
 					<div>

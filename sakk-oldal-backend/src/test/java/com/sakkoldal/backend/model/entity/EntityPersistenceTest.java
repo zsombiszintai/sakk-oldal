@@ -3,6 +3,14 @@ package com.sakkoldal.backend.model.entity;
 import com.sakkoldal.backend.model.enums.RatingCategory;
 import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.Test;
+import com.sakkoldal.backend.model.enums.GameStatus;
+import com.sakkoldal.backend.model.enums.GameResult;
+import com.sakkoldal.backend.service.FriendService;
+import com.sakkoldal.backend.service.GameService;
+import com.sakkoldal.backend.client.ChessRules;
+import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
@@ -13,7 +21,47 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @ActiveProfiles("test")
+@Import({FriendService.class, GameService.class, com.sakkoldal.backend.service.PlayerService.class})
 class EntityPersistenceTest {
+    @MockBean ChessRules rules;
+    @Autowired FriendService friends;
+    @Autowired GameService games;
+
+    @Test
+    void friendsAreUniqueAndPersonal() {
+        user("alice");
+        user("bob");
+        friends.add("alice", "bob");
+        em.flush();
+        em.clear();
+        friends.add("alice", "bob");
+        assertThat(friends.list("alice")).containsExactly("bob");
+        assertThat(friends.list("bob")).isEmpty();
+        friends.remove("alice", "bob");
+        em.flush();
+        em.clear();
+        assertThat(friends.list("alice")).isEmpty();
+        assertThatThrownBy(() -> friends.add("alice", "alice")).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void onlyParticipantsCanReplayFinishedGames() {
+        var game = game();
+        game.setWhitePlayer(user("white"));
+        game.setBlackPlayer(user("black"));
+        em.persist(game);
+        em.persistAndFlush(move(game));
+        assertThatThrownBy(() -> games.replay("white", game.getId())).isInstanceOf(ResponseStatusException.class);
+        game.setStatus(GameStatus.FINISHED);
+        game.setResult(GameResult.WHITE_WIN);
+        game.setFinishedAt(java.time.Instant.now());
+        em.flush();
+        em.clear();
+        assertThat(games.replay("black", game.getId()).moves()).extracting(GameService.ReplayMove::san)
+                .containsExactly("e4");
+        assertThatThrownBy(() -> games.replay("other", game.getId())).isInstanceOf(ResponseStatusException.class);
+    }
+
     @Autowired
     private TestEntityManager em;
 

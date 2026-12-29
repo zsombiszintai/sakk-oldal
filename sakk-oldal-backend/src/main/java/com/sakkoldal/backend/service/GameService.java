@@ -31,6 +31,27 @@ public class GameService {
     private final UserRepository users;
     private final GameMoveRepository moves;
 
+    public record ReplayMove(int ply, String san, String uci, String fenAfter,
+                             long whiteRemainingMs, long blackRemainingMs) {}
+
+    public record Replay(long id, String white, String black, String initialFen,
+                         GameResult result, TerminationReason reason, List<ReplayMove> moves) {}
+
+    @Transactional(readOnly = true)
+    public Replay replay(String subject, long id) {
+        var game = games.findById(id)
+                .filter(g -> g.getStatus() == FINISHED)
+                .filter(g -> subject.equals(g.getWhitePlayer().getKeycloakSub())
+                          || subject.equals(g.getBlackPlayer().getKeycloakSub()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var history = moves.findByGameOrderByPly(game).stream()
+                .map(m -> new ReplayMove(m.getPly(), m.getSan(), m.getUci(), m.getFenAfter(),
+                        m.getWhiteRemainingMs(), m.getBlackRemainingMs()))
+                .toList();
+        return new Replay(id, game.getWhitePlayer().getUsername(), game.getBlackPlayer().getUsername(),
+                game.getInitialFen(), game.getResult(), game.getTerminationReason(), history);
+    }
+
     @Transactional
     public Map<String,Object> play(String subject, String username, GameCommand cmd) {
         boolean match = Set.of("find","join","host").contains(Objects.toString(cmd.action(),""));

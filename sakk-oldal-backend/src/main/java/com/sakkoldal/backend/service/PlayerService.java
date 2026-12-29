@@ -75,7 +75,7 @@ public class PlayerService {
                 + games.countByBlackPlayerAndStatusAndResult(user,FINISHED,black);
     }
 
-    public record Recent(String date, String opponent, boolean white, String control,
+    public record Recent(Long id, String date, String opponent, boolean white, String control,
                          String outcome, Integer delta, Integer opponentRating) {}
 
     public Map<String,Object> profile(UserEntity user) {
@@ -101,7 +101,7 @@ public class PlayerService {
             for (var g : history) {
                 boolean white = user.getId().equals(g.getWhitePlayer().getId());
                 var opponent = white ? g.getBlackPlayer() : g.getWhitePlayer();
-                recent.add(new Recent(g.getFinishedAt().toString(),opponent.getUsername(),white,
+                recent.add(new Recent(g.getId(),g.getFinishedAt().toString(),opponent.getUsername(),white,
                         g.getInitialTimeMs()/60000 + "+" + g.getIncrementMs()/1000,
                         outcome(g.getResult(),white),deltas.get(g.getId()),opponents.get(g.getId())));
             }

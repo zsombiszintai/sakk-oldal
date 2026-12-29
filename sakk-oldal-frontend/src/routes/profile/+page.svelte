@@ -58,7 +58,7 @@
 				</div>
 			</section>
 			<section>
-				<h2>Legutóbbi partik</h2>
+				<h2>Legutóbbi mérkőzéseid</h2>
 				{#each data.recent as match}
 					<div class="row">
 						<div class="opponent">
@@ -71,7 +71,7 @@
 						<span class="change">{match.delta == null ? '–' : (match.delta>0?'+':'')+match.delta}</span>
 					</div>
 				{:else}
-					<p>Az első befejezett partid itt fog megjelenni.</p>
+					<p>Az első befejezett mérkőzésed itt fog megjelenni.</p>
 				{/each}
 			</section>
 		{/if}
