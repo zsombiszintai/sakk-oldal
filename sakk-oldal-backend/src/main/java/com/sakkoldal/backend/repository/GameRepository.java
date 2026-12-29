@@ -1,48 +1,31 @@
 package com.sakkoldal.backend.repository;
 
 import com.sakkoldal.backend.model.entity.*;
-import jakarta.persistence.*;
-import org.springframework.stereotype.Repository;
-import java.time.Instant;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
 import java.util.List;
-import static com.sakkoldal.backend.model.enums.GameStatus.WAITING;
+import com.sakkoldal.backend.model.enums.*;
+import java.time.Instant;
+import org.springframework.data.jpa.repository.EntityGraph;
 
-@Repository
-public class GameRepository {
-    @PersistenceContext private EntityManager db;
+public interface GameRepository extends JpaRepository<GameEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<GameEntity> findLockedById(Long id);
 
-    public void saveUser(UserEntity user) { db.persist(user); }
-    public void saveGame(GameEntity game) { db.persist(game); }
-    public void saveMove(GameMoveEntity move) { db.persist(move); }
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<GameEntity> findFirstByStatusAndLastSeenGreaterThanEqualAndInviteCodeOrderById(
+            GameStatus status, Instant cutoff, String code);
 
-    public GameEntity lockGame(Long id) {
-        return db.find(GameEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
-    }
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<GameEntity> findFirstByStatusAndLastSeenGreaterThanEqualAndInviteCodeIsNullAndInitialTimeMsAndIncrementMsOrderById(
+            GameStatus status, Instant cutoff, Long initialTimeMs, Long incrementMs);
 
-    public List<GameMoveEntity> history(GameEntity game) {
-        return db.createQuery("from GameMoveEntity where game = :game order by ply", GameMoveEntity.class)
-                .setParameter("game",game).getResultList();
-    }
+    long countByWhitePlayerAndStatusAndResult(UserEntity player, GameStatus status, GameResult result);
+    long countByBlackPlayerAndStatusAndResult(UserEntity player, GameStatus status, GameResult result);
 
-    public UserEntity lookup(String subject) {
-        return db.createQuery("from UserEntity where keycloakSub = :sub", UserEntity.class)
-                .setParameter("sub",subject).setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .getResultList().stream().findFirst().orElse(null);
-    }
-
-    public void lockLobby() {
-        db.createNativeQuery("select id from lobby_lock where id = 1 for update").getSingleResult();
-    }
-
-    public GameEntity waitingGame(boolean join, String code, long initial, long bonus, Instant now) {
-        String condition = join ? "inviteCode = :code" :
-                "inviteCode is null and initialTimeMs = :initial and incrementMs = :bonus";
-        var query = db.createQuery("from GameEntity where status = :status and lastSeen >= :cutoff and "
-                + condition + " order by id", GameEntity.class)
-                .setParameter("status",WAITING).setParameter("cutoff",now.minusSeconds(30));
-        if (join) query.setParameter("code",code);
-        else query.setParameter("initial",initial).setParameter("bonus",bonus);
-        return query.setMaxResults(1).setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .getResultList().stream().findFirst().orElse(null);
-    }
+    @EntityGraph(attributePaths = {"whitePlayer","blackPlayer"})
+    List<GameEntity> findTop10ByWhitePlayerAndStatusOrBlackPlayerAndStatusOrderByFinishedAtDescIdDesc(
+            UserEntity white, GameStatus whiteStatus, UserEntity black, GameStatus blackStatus);
 }

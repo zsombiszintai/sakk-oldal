@@ -59,6 +59,7 @@ class LiveGameTest {
                 catch (java.io.IOException e) { Thread.sleep(100); }
             }
             assertTrue(node.isAlive());
+            assertEquals(1200,send("alice","profile","").at("/ratings/BLITZ").asInt());
             String code = send("alice","host","").get("code").asText();
             assertTrue(send("bob","find","").get("waiting").asBoolean());
             send("bob","cancel","");
@@ -82,6 +83,7 @@ class LiveGameTest {
             var end = send(w,"state","").get("game");
             assertTrue(end.get("result").asText().contains("matt"),end.toString());
             assertEquals(4,end.get("moves").size());
+            assertEquals(1200,send(w,"profile","").at("/ratings/BULLET").asInt());
             send(w,"leave",id);
             assertEquals(end.get("result"),send(b,"state","").at("/game/result"));
             send(b,"leave",id);
@@ -90,6 +92,15 @@ class LiveGameTest {
             db.update("update games set turn_started_at = ? where id = ?",
                     java.time.Instant.now().minusSeconds(65),next.get("id").asLong());
             assertTrue(send(w,"state","").at("/game/result").asText().contains("idővel"));
+            send(b,"state","");
+            var profile = send(w,"profile","");
+            int delta = next.get("color").asText().equals("w") ? 16 : -16;
+            assertEquals(1200+delta,profile.at("/ratings/BULLET").asInt());
+            assertEquals(1200-delta,send(b,"profile","").at("/ratings/BULLET").asInt());
+            assertEquals(delta,profile.at("/recent/0/delta").asInt());
+            assertEquals(1200,profile.at("/recent/0/opponentRating").asInt());
+            assertEquals(2,profile.get("recent").size());
+            assertEquals(delta > 0 ? 1 : 2,profile.at("/totals/loss").asInt());
         } finally {
             node.destroyForcibly().waitFor();
         }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { profile, refreshProfile, category, categories, type Category } from '#lib/profile.svelte.js';
 	import Piece from './Piece.svelte';
 	import { onMount, tick } from 'svelte';
 	import { auth } from '#lib/auth.svelte.js';
@@ -8,6 +9,7 @@
 	const files = 'abcdefgh';
 	import { Chess, type Square, type Color, type PieceSymbol } from 'chess.js';
 	type Game = {
+		ratings:{w:number;b:number;category:Category}; rated:boolean;
 		id: string; color: Color; opponent: string; fen: string;
 		time: Record<Color, number>; moves: string[]; result: string;
 	};
@@ -80,6 +82,7 @@
 				from = promote = undefined;
 				message = data.error || '';
 			}
+			if (data.game?.result && !game?.result) void refreshProfile();
 			game = data.game;
 			waiting = !!data.waiting;
 			code = data.code || '';
@@ -173,7 +176,7 @@
 	<section class="panel mt-[58px] rounded-xl border border-solid border-[#2a302b] bg-[#181d19] px-5 pt-6 pb-[18px] max-[1100px]:px-[14px] max-[850px]:mt-0" aria-label="Parti">
 		{#if game}
 			<div class="desktop-history">
-				<h1 id="game-title">Lépések <small>{selected}</small></h1>
+				<h1 id="game-title">Lépések <small>{game.rated ? categories[category(selected)] : 'Privát'} · {selected}</small></h1>
 				{@render history()}
 			</div>
 			<button class="action secondary history-toggle" onclick={() => {drawer?.showModal(); scrollHistory()}}>
@@ -212,7 +215,7 @@
 					</div>
 				{/each}
 			</div>
-			<p class="mt-3 mb-0 text-[10px] leading-relaxed text-[#899588]">Perc + lépésenkénti másodperc bónusz.</p>
+			<p class="mt-3 mb-0 text-[10px] leading-relaxed text-[#899588]">{categories[category(selected)]} · Az ellenfélkeresés értékelt, a privát parti barátságos.</p>
 		</fieldset>
 		{#if ready && auth.authenticated}
 			<button class="action" disabled={busy} onclick={() => send('find')}>Ellenfél keresése</button>
@@ -233,7 +236,7 @@
 	<section class="table-area order-first min-w-0 w-full max-w-[min(760px,calc(100svh-180px))] justify-self-center max-[1100px]:max-w-[760px]">
 		<div class:running={game && !game.result && !mine} class="player mb-[14px] flex min-h-11 items-center gap-3 max-[480px]:gap-2">
 			<img class="size-11 shrink-0 rounded-full [clip-path:circle(41%)] scale-[1.2] border-0 bg-transparent object-cover shadow-none outline-none ring-0 max-[480px]:size-8" src="/images/default-avatar.png" alt="Opponent avatar" width="44" height="44" />
-			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-[#899588]"><strong>{game?.opponent || 'Ellenfél'}</strong></div>
+			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-[#899588]"><strong>{game?.opponent || 'Ellenfél'}{#if game?.ratings}&nbsp;({game.ratings[black?'w':'b']}){/if}</strong></div>
 			<span class="ml-auto rounded-[5px] bg-[#252b25] px-[18px] py-2.5 text-[25px] font-semibold text-[#899588] tabular-nums max-[480px]:px-2 max-[480px]:text-[19px]">{clock(black ? 'w':'b')}</span>
 		</div>
 		<div class="board grid aspect-square grid-cols-8 overflow-hidden rounded-[5px] shadow-[0_12px_32px_#0003] [container-type:inline-size]" role="group" aria-label="Sakktábla">
@@ -271,7 +274,7 @@
 		</div>
 		<div class:running={!!mine} class="player mt-[14px] flex min-h-11 items-center gap-3 max-[480px]:gap-2">
 			<img class="size-11 shrink-0 rounded-full [clip-path:circle(41%)] scale-[1.2] border-0 bg-transparent object-cover shadow-none outline-none ring-0 max-[480px]:size-8" src="/images/default-avatar.png" alt="Saját profilkép" width="44" height="44" />
-			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-[#899588]"><strong>{ready && auth.username ? auth.username : 'Vendég'}</strong></div>
+			<div class="flex min-w-0 flex-col gap-1.5 [&>strong]:text-sm [&>strong]:font-semibold [&>strong]:[overflow-wrap:anywhere] [&>span]:flex [&>span]:items-center [&>span]:gap-[5px] [&>span]:text-[11px] [&>span]:text-[#899588]"><strong>{#if ready && auth.username}<a href="/profile">{auth.username}{#if game?.ratings || profile.data}&nbsp;({game?.ratings?.[black?'b':'w'] ?? profile.data?.ratings[category(selected)]}){/if}</a>{:else}Vendég{/if}</strong></div>
 			<span class="ml-auto rounded-[5px] bg-[#e9e3d5] px-[18px] py-2.5 text-[25px] font-semibold text-[#332c24] tabular-nums max-[480px]:px-2 max-[480px]:text-[19px]" aria-label="Saját idő">{clock(black ? 'b':'w')}</span>
 		</div>
 	</section>
@@ -347,5 +350,7 @@
 		.playing .panel { display:block; margin:0; padding:12px }
 		.playing .action { margin-top:10px }
 	}
+	.player a { color:inherit; text-decoration:none }
+	.player a:hover { text-decoration:underline }
 </style>
 

@@ -4,7 +4,8 @@ import com.sakkoldal.backend.client.ChessRules;
 import com.sakkoldal.backend.model.dto.GameCommand;
 import com.sakkoldal.backend.model.entity.*;
 import com.sakkoldal.backend.model.enums.*;
-import com.sakkoldal.backend.repository.GameRepository;
+import com.sakkoldal.backend.repository.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,29 +20,32 @@ import static com.sakkoldal.backend.model.enums.GameResult.*;
 import static com.sakkoldal.backend.model.enums.TerminationReason.*;
 
 @Service
+@RequiredArgsConstructor
 public class GameService {
     private final GameRepository games;
     private final ChessRules rules;
 
-    public GameService(GameRepository games, ChessRules rules) {
-        this.games = games;
-        this.rules = rules;
-    }
+    private final PlayerService players;
+
+    private final LobbyLockRepository lobby;
+    private final UserRepository users;
+    private final GameMoveRepository moves;
 
     @Transactional
     public Map<String,Object> play(String subject, String username, GameCommand cmd) {
         boolean match = Set.of("find","join","host").contains(Objects.toString(cmd.action(),""));
-        if (match) games.lockLobby();
-        var user = games.lookup(subject);
+        if (match) lobby.findLockedById(1).orElseThrow();
+        var user = users.findByKeycloakSub(subject).orElse(null);
+        if ("profile".equals(cmd.action())) return players.profile(user);
         if (user == null) {
             if (!match) return Map.of();
             user = new UserEntity();
             user.setKeycloakSub(subject);
             user.setUsername(username);
-            games.saveUser(user);
+            users.save(user);
         }
         var game = user.getCurrentGameId() == null ? null :
-                games.lockGame(user.getCurrentGameId());
+                games.findLockedById(user.getCurrentGameId()).orElseThrow();
         Instant now = Instant.now();
         if (game != null && game.getStatus() == WAITING) {
             if ("cancel".equals(cmd.action()) || game.getLastSeen().isBefore(now.minusSeconds(30))) {
@@ -73,13 +77,20 @@ public class GameService {
         long bonus = Long.parseLong(cmd.control().split("[+]")[1])*1000;
         boolean join = "join".equals(cmd.action());
         if (!"host".equals(cmd.action())) {
-            var rival = games.waitingGame(join,cmd.code(),initial,bonus,now);
+            if (join && (cmd.code() == null || !cmd.code().matches("[A-F0-9]{10}"))) return null;
+            var cutoff = now.minusSeconds(30);
+            var rival = (join
+                    ? games.findFirstByStatusAndLastSeenGreaterThanEqualAndInviteCodeOrderById(WAITING,cutoff,cmd.code())
+                    : games.findFirstByStatusAndLastSeenGreaterThanEqualAndInviteCodeIsNullAndInitialTimeMsAndIncrementMsOrderById(
+                            WAITING,cutoff,initial,bonus)).orElse(null);
             if (rival != null) {
                 if (ThreadLocalRandom.current().nextBoolean()) {
                     rival.setBlackPlayer(rival.getWhitePlayer());
                     rival.setWhitePlayer(user);
                 } else rival.setBlackPlayer(user);
                 rival.setStatus(ACTIVE);
+                rival.setRated(!join);
+                rival.setRatingCategory(players.category(rival));
                 rival.setStartedAt(now);
                 rival.setTurnStartedAt(now);
                 return rival;
@@ -95,18 +106,19 @@ public class GameService {
         g.setLastSeen(now);
         if ("host".equals(cmd.action()))
             g.setInviteCode(UUID.randomUUID().toString().replace("-","").substring(0,10).toUpperCase(Locale.ROOT));
-        games.saveGame(g);
+        games.save(g);
         return g;
     }
 
     private Map<String,Object> playGame(UserEntity user, GameEntity g, GameCommand cmd, Instant now, String control) {
         boolean white = g.getWhitePlayer().getId().equals(user.getId());
         var opponent = white ? g.getBlackPlayer() : g.getWhitePlayer();
-        var history = games.history(g);
+        var history = moves.findByGameOrderByPly(g);
         boolean turn = history.size()%2 == 0;
         long w = g.getWhiteRemainingMs(), b = g.getBlackRemainingMs();
         String error = "";
-        if (g.getStatus() == ACTIVE) {
+        boolean active = g.getStatus() == ACTIVE;
+        if (active) {
             long elapsed = Math.max(0, Duration.between(g.getTurnStartedAt(),now).toMillis());
             if (turn) w = Math.max(0,w-elapsed);
             else b = Math.max(0,b-elapsed);
@@ -134,7 +146,9 @@ public class GameService {
                 g.setBlackRemainingMs(b);
             }
         }
+        var ratings = players.ratings(g,active && g.getStatus() == FINISHED);
         return Map.of("control",control,"error",error,"game",Map.of(
+                "ratings",ratings, "rated",g.isRated(),
                 "id",g.getId().toString(),"color",white ? "w" : "b","opponent",opponent.getUsername(),
                 "fen",g.getCurrentFen(),"moves",history.stream().map(GameMoveEntity::getSan).toList(),
                 "time",Map.of("w",w,"b",b),"result",result(g)));
@@ -150,7 +164,7 @@ public class GameService {
         next.setFenAfter(move.fen());
         next.setWhiteRemainingMs(w);
         next.setBlackRemainingMs(b);
-        games.saveMove(next);
+        moves.save(next);
         history.add(next);
         g.setCurrentFen(move.fen());
         g.setWhiteRemainingMs(w);

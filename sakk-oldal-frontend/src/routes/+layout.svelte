@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { profile, refreshProfile } from '#lib/profile.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { auth } from '#lib/auth.svelte.js';
@@ -9,6 +10,12 @@
 	let expanded = $state(true);
 	let ready = $state(false);
 	onMount(() => { ready = true; });
+	$effect(() => {
+		if (ready && auth.authenticated) {
+			if (page.url.pathname === '/profile' || !profile.data && !profile.error && !profile.loading)
+				void refreshProfile();
+		} else profile.data = undefined;
+	});
 </script>
 
 <div class="app-shell" class:collapsed={!expanded}>
@@ -37,17 +44,17 @@
 				</svg>
 				{#if expanded}<span>Játék</span>{/if}
 			</a>
-			<button class="nav-item" disabled title="Profil – hamarosan" aria-label="Profil – hamarosan">
+			<a class="nav-item" href="/profile" aria-current={page.url.pathname === '/profile' ? 'page' : undefined} title="Profil" aria-label="Profil">
 				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
 					<circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" />
 				</svg>
-				{#if expanded}<span>Profil</span><span class="soon">Hamarosan</span>{/if}
-			</button>
+				{#if expanded}<span>Profil</span>{/if}
+			</a>
 		</nav>
 
 		<div class="account">
 			{#if ready && auth.authenticated && expanded}
-				<p class="username">{auth.username}</p>
+				<a class="username" href="/profile">{auth.username}{#if profile.data} <span title="Blitz">&nbsp;({profile.data.ratings.BLITZ})</span>{/if}</a>
 			{/if}
 			<button class="account-button" disabled={!ready || auth.loading || auth.pending || !!auth.error}
 				onclick={() => auth.authenticated ? auth.logout() : auth.login()}
@@ -88,9 +95,9 @@
 	.nav-item { margin-top: 6px; font-size: 14px; color: #96a194; cursor: default; }
 	a.nav-item { text-decoration: none; cursor: pointer; }
 	a.nav-item:hover, a.nav-item[aria-current="page"] { background: #30271f; color: #c99b76; }
-	.soon { margin-left: auto; color: #747f72; font-size: 9px; }
+	.username span { color:#dbb592 }
 	.account { margin-top: auto; padding-top: 24px; }
-	.username { padding: 0 15px; font-size: 13px; overflow-wrap: anywhere; }
+	.username { display:block; color:inherit; text-decoration:none; padding: 0 15px; font-size: 13px; overflow-wrap: anywhere; }
 	.account-button { cursor: pointer; font-size: 13px; border: 1px solid #333d33; }
 	.account-button:disabled { opacity: .5; cursor: default; }
 	.collapsed .sidebar-header { justify-content: center; padding: 0; }
@@ -105,8 +112,13 @@
 		.sidebar-header { height:auto; padding:0; }
 		.brand-icon { font-size:30px; }
 		.toggle, .menu-label, .username, .nav-item:disabled, .account-button span { display:none; }
-		nav, .collapsed nav { margin:0 0 0 auto; }
+		nav, .collapsed nav { display:flex; margin:0 0 0 auto; }
 		.account { margin:0; padding:0; }
 		.account-button, .nav-item { width:auto; height:40px; margin:0; padding:0 10px; gap:6px; }
+	}
+	@media(max-width:400px) {
+		.brand-name { display:none }
+		aside { gap:3px; padding:0 6px }
+		.nav-item { padding:0 7px }
 	}
 </style>
