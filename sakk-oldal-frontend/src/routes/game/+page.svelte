@@ -98,7 +98,6 @@
 			<nav class="timeline" aria-label="Lépések visszanézése">
 				<button aria-label="Kezdőállás" disabled={busy || !ply} onclick={() => seek(0)}>«</button>
 				<button aria-label="Előző lépés" disabled={busy || !ply} onclick={() => seek(ply-1)}>‹</button>
-				<span class="text-xs tabular-nums" aria-live="polite">{ply} / {count}</span>
 				<button aria-label="Következő lépés" disabled={busy || ply === count} onclick={() => seek(ply+1)}>›</button>
 				<button aria-label="Legutóbbi állás" disabled={busy || ply === count} onclick={() => seek(count)}>»</button>
 			</nav>

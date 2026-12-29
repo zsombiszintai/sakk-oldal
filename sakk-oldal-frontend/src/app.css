@@ -13,3 +13,29 @@
 	--color-leaf-500: #91b36a;
 	--color-leaf-700: #557e39;
 }
+
+@layer base {
+	:root {
+		--scroll-thumb: color-mix(in srgb, var(--color-leaf-300) 45%, var(--color-panel));
+	}
+
+	@supports selector(::-webkit-scrollbar) {
+		::-webkit-scrollbar { width: 10px; height: 10px; }
+		::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+		::-webkit-scrollbar-thumb {
+			background: var(--scroll-thumb);
+			background-clip: padding-box;
+			border: 2px solid transparent;
+			border-radius: 999px;
+		}
+		::-webkit-scrollbar-thumb:hover { background-color: var(--color-leaf-500); }
+		::-webkit-scrollbar-thumb:active { background-color: var(--color-leaf-300); }
+	}
+
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: var(--scroll-thumb) transparent;
+		}
+	}
+}

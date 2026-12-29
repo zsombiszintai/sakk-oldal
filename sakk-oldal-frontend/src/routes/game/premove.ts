@@ -2,7 +2,6 @@ import { Chess, SQUARES, type PieceSymbol, type Square } from 'chess.js';
 
 export type Premove = { from: Square; to: Square; promotion: string };
 
-// Project only our own moves. The actual position is checked before each submission.
 export function previewMoves(board: Chess, queue: Premove[]) {
 	const preview = new Chess(board.fen());
 	for (const { from, to, promotion } of queue) {

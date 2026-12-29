@@ -72,7 +72,7 @@ export function createGame() {
 	let synced = 0;
 	let sequence = 0;
 	const fen = $derived(game?.fen);
-	// Keep the confirmed game intact until the server answers.
+
 	let pending = $state.raw<Move>();
 	const board = $derived(new Chess(pending?.after ?? fen));
 	const shown = $derived(review === undefined ? board : new Chess(positions[review].fen));
