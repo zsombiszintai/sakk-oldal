@@ -91,6 +91,7 @@ class LiveGameTest {
             var end = send(w,"state","").get("game");
             assertTrue(end.get("result").asText().contains("matt"),end.toString());
             assertEquals(4,end.get("moves").size());
+            assertEquals("d8h4",end.get("lastMove").asText());
             assertEquals(1200,profile(w).at("/ratings/BULLET").asInt());
             send(w,"leave",id);
             assertEquals(end.get("result"),send(b,"state","").at("/game/result"));

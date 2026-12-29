@@ -171,6 +171,7 @@ public class GameService {
                 "ratings",ratings, "rated",g.isRated(),
                 "id",g.getId().toString(),"color",white ? "w" : "b","opponent",opponent.getUsername(),
                 "fen",g.getCurrentFen(),"moves",history.stream().map(GameMoveEntity::getSan).toList(),
+                "lastMove",history.isEmpty() ? "" : history.get(history.size()-1).getUci(),
                 "time",Map.of("w",w,"b",b),"result",result(g)));
     }
 

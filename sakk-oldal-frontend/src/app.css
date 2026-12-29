@@ -1,3 +1,15 @@
 @layer theme, base, components, utilities;
-@import '../node_modules/tailwindcss/theme.css' layer(theme);
-@import '../node_modules/tailwindcss/utilities.css' layer(utilities);
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+	--color-panel: #181d19;
+	--color-panel-border: #343b32;
+	--color-surface: #252b25;
+	--color-wood: #886247;
+	--color-cream: #e5d6bb;
+	--color-sand: #b58a68;
+	--color-leaf-300: #b7cf8e;
+	--color-leaf-500: #91b36a;
+	--color-leaf-700: #557e39;
+}
