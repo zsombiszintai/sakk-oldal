@@ -218,6 +218,11 @@ export function createGame() {
 		clickSquare(target, moved);
 	}
 
+	function rejectMove(square: Square) {
+		invalidMove(square);
+		if (premoves.length) cancelPremoves();
+	}
+
 	function clickSquare(to: Square, dragged = false) {
 		if (!playable || promote) return;
 		message = '';
@@ -227,9 +232,9 @@ export function createGame() {
 		else if (from === to) from = undefined;
 		else if (!dragged && preview.get(to)?.color === game?.color) {
 			from = to;
-			if (!moves.length) invalidMove(to);
+			if (!moves.length) rejectMove(to);
 		} else if (from) {
-			invalidMove(from);
+			rejectMove(from);
 		}
 	}
 

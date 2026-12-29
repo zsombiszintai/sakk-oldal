@@ -106,11 +106,6 @@
 					{game.result ? 'Végállás' : 'Vissza az élő partihoz'}
 				</button>
 			{/if}
-			{#if session.premoves.length}
-				<button class="action secondary col-span-full" onclick={cancelPremoves}>
-					Premove ({session.premoves.length}) · Törlés
-				</button>
-			{/if}
 			<button class="action secondary history-toggle" onclick={() => {drawer?.showModal(); scrollHistory()}}>
 				Lépések {count ? '· '+count : ''}
 			</button>
