@@ -1,4 +1,11 @@
-# Compiled class file
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Java / Maven
+target/
 *.class
 
 # Log file
@@ -12,6 +19,7 @@
 
 # Package Files #
 *.jar
+!**/.mvn/wrapper/maven-wrapper.jar
 *.war
 *.nar
 *.ear
@@ -27,9 +35,20 @@ replay_pid*
 node_modules/
 .svelte-kit/
 build/
+.output/
+.vercel/
+.netlify/
+.wrangler/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Local configuration
 .env
 .env.*
 !.env.example
+**/src/main/resources/application-local.yml
+**/src/main/resources/application-local.yaml
+**/src/main/resources/application-local.properties
 
 # Postgres
 development/postgres_data
@@ -47,5 +66,3 @@ development/minio_data/
 **/*.tmp
 
 .mc/
-
-src/main/resources/application-local.yml

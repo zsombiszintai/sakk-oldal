@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: sakk-oldal-backend
+  datasource:
+    url: ${SAKK_DB_URL:jdbc:postgresql://pg-db:5432/sakk_db}
+    username: ${SAKK_DB_USER:sakk}
+    password: ${SAKK_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://auth.zsomborszintai.com/realms/sakk-realm}
+  # The inherited AI starter is unused; its moderation bean otherwise requires an API key.
+  autoconfigure:
+    exclude: org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+
+server:
+  port: ${SAKK_BACKEND_PORT:8080}
+  forward-headers-strategy: framework

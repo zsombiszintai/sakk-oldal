@@ -21,10 +21,11 @@ felépítését követve: `frontend-service`, `backend-service`, `pg-db` és saj
 | `sakk.zsomborszintai.com` | `/` | `frontend-service` | `3000` | kikapcsolva |
 | `sakk.zsomborszintai.com` | `/api` | `backend-service` | `8080` | kikapcsolva |
 
-Az `/api` előtag maradjon meg a backendhez továbbított kérésekben. A frontend
-későbbi API-kérései relatív `/api/...` címeket használhatnak, így nem kell
-külön API-domain vagy CORS. Az `/api` útvonal a konkrét meccsvégpontok
-elkészültéig nem szolgál ki meccseket.
+Az `/api` előtag maradjon meg a backendhez továbbított kérésekben.
+A `POST /api/game` kezeli a párosítást, a szobákat és a játékot. Ha csak a
+frontend domainjét állítod be, a Node szerver továbbítja ezt a kérést a
+Spring Bootnak. A lépés ellenőrzéséhez a backend a belső hálózaton hívja a
+`frontend-service:3000/api/rules` végpontot. Mindkét szolgáltatást telepítsd.
 
 5. A DNS-ben a `sakk.zsomborszintai.com` mutasson a Dokploy szerverre.
 6. Ellenőrizd a Keycloak kliensbeállításait a
@@ -43,8 +44,8 @@ futásidejű változó, a frontendben beállított realm issuerével egyezzen.
 - A backend címe: `jdbc:postgresql://pg-db:5432/sakk_db`, kizárólag Docker-hálózaton.
 - Saját Compose-kötet: `sakk_postgres_data`, a Dokploy Compose-projektjének
   előtagjával. Nincs külső Cityscape-kötet, megosztott adatbázis vagy fix konténernév.
-- Az első induláskor a Flyway `V1__initial_chess_schema.sql` migrációja
-  létrehozza a táblákat. A Hibernate csak ellenőrzi a sémát (`validate`).
+- A Flyway automatikusan alkalmazza a V1 és V2 migrációkat. A Hibernate
+  ellenőrzi a sémát (`validate`).
 - A backend megvárja az adatbázis healthcheckjét. Az API Keycloak JWT-t kér;
   a Keycloak továbbra is a meglévő `auth.zsomborszintai.com` szolgáltatás.
 - Újratelepítéskor az adatok megmaradnak. A kötet törlése adatvesztés;
@@ -62,7 +63,17 @@ Hibernate-táblákat, telepítés előtt külön baseline/migráció szükséges
 - A `https://sakk.zsomborszintai.com` töltse be a dashboardot.
 - A bejelentkezés és kijelentkezés ugyanide térjen vissza.
 - A `https://sakk.zsomborszintai.com/api/...` token nélkül 401-et adjon.
-- A meccskezelés és a `/game/[id]` külön következő fejlesztés.
+- Két külön böngészőprofilban két külön fiókkal nyisd meg a `/game` oldalt.
+  Válassz azonos időbeosztást és indíts ellenfélkeresést mindkét ablakban.
+  Próbáld ki a lépéseket, az oldalfrissítést és a feladást. Új partinál
+  az egyik játékos létrehozhat privát szobát, a másik a kóddal beléphet.
+
+## Helyi integrációs teszt
+
+A frontend mappájában futtasd az `npm ci`, majd az `npm run build` parancsot
+Node 24-gyel. A backend mappájában a `mvn "-DliveGame=true" test` parancs
+Java 17-tel elindítja a Node szervert a 39122-es porton és a Spring Bootot
+egy szabad porton. A teszt H2-t és helyettesített JWT-dekódert használ.
 
 Források: [Dokploy Compose domainkezelés](https://docs.dokploy.com/docs/core/docker-compose/domains),
 [Dokploy környezeti változók](https://docs.dokploy.com/docs/core/docker-compose),
