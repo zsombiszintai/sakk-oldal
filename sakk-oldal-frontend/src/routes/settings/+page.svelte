@@ -11,6 +11,7 @@
 		ready = true;
 	});
 
+	//belsős poén
 	function toggle(event: SubmitEvent) {
 		event.preventDefault();
 		if (!enabled && password !== 'siu') {

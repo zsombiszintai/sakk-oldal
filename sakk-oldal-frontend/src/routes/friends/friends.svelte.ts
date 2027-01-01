@@ -1,25 +1,15 @@
-import { auth } from './auth.svelte.js';
-import type { Profile } from './profile.svelte.js';
-
-export function profileLink(username: string) {
-	return '/profile?user=' + encodeURIComponent(username);
-}
+import { auth } from '#lib/auth.svelte.js';
 
 async function request(path: string, method = 'GET', body?: string) {
 	const token = await auth.getAccessToken();
 	if (!token) throw new Error('Jelentkezz be újra.');
 	const response = await fetch(path, {
-		method, body, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+		method, body, headers: { Accept: 'application/json', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
 		signal: AbortSignal.timeout(6000)
 	});
 	if (response.status === 404) throw new Error('Nincs ilyen játékos.');
 	if (!response.ok) throw new Error('A kérés sikertelen. Próbáld újra.');
 	return response;
-}
-
-export async function loadPlayer(username: string): Promise<Profile> {
-	const response = await request('/api/profile/' + encodeURIComponent(username));
-	return response.json();
 }
 
 type Pending = { id: number; sender: string; recipient: string };
@@ -37,7 +27,7 @@ export function createFriends() {
 		loading = true;
 		error = '';
 		try {
-			const [list, requests] = await Promise.all([request('/api/friends'), request('/api/friendrequest')]);
+			const [list, requests] = await Promise.all([request('/friends'), request('/friends/requests')]);
 			names = await list.json();
 			pending = await requests.json();
 		} catch {
@@ -67,9 +57,9 @@ export function createFriends() {
 
 	return {
 		load,
-		send: (name: string) => update('/api/friendrequest/' + encodeURIComponent(name), 'POST'),
-		resolve: (id: number, accept: boolean) => update('/api/friendrequest/' + id, 'PUT', JSON.stringify(accept)),
-		remove: (name: string) => update('/api/friends/' + encodeURIComponent(name), 'DELETE'),
+		send: (name: string) => update('/friends/requests/' + encodeURIComponent(name), 'POST'),
+		resolve: (id: number, accept: boolean) => update('/friends/requests/' + id, 'PUT', JSON.stringify(accept)),
+		remove: (name: string) => update('/friends/remove/' + encodeURIComponent(name), 'DELETE'),
 		get names() { return names; },
 		get incoming() { return incoming; },
 		get outgoing() { return outgoing; },

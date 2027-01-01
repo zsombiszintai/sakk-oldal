@@ -1,10 +1,14 @@
 <script lang="ts">
+	import ClockOutline from 'flowbite-svelte-icons/ClockOutline.svelte';
+	import FireOutline from 'flowbite-svelte-icons/FireOutline.svelte';
+	import RocketOutline from 'flowbite-svelte-icons/RocketOutline.svelte';
+	import Archive from './Archive.svelte';
 	import { auth } from '#lib/auth.svelte.js';
-	import { profile, categories, refreshProfile, type Profile, type Category } from '#lib/profile.svelte.js';
+	import { loadPlayer, profileLink, profile, categories, refreshProfile, type Profile, type Category } from './profile.svelte.js';
 	const labels = { win:'Győzelem', draw:'Döntetlen', loss:'Vereség' };
 	const resultOrder = ['win', 'draw', 'loss'] as const;
 	import { page } from '$app/state';
-	import { createFriends, loadPlayer, profileLink } from '#lib/friends.svelte.js';
+	import { createFriends } from '../friends/friends.svelte.js';
 
 	const friends = createFriends();
 	const username = $derived(page.url.searchParams.get('user') || auth.username);
@@ -25,11 +29,9 @@
 	<div class="ratings">
 		{#each Object.entries(categories) as [key,label]}
 			<article>
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-					{#if key==='BLITZ'}<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>
-					{:else if key==='BULLET'}<path d="M4 13 14 3h7v7L11 20zM8 9l7 7M3 19l-1 1m5 0-2 2"/>
-					{:else}<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>{/if}
-				</svg>
+				{#if key==='BLITZ'}<FireOutline />
+				{:else if key==='BULLET'}<RocketOutline />
+				{:else}<ClockOutline />{/if}
 				{label}
 				<strong>{data.ratings[key as Category]}</strong>
 			</article>
@@ -49,6 +51,9 @@
 			{/each}
 		</div>
 	</section>
+	{#if own}
+		<Archive />
+	{/if}
 	<section>
 		<h2>Legutóbbi mérkőzések</h2>
 		{#each data.recent as match}
@@ -139,7 +144,7 @@
 	.ratings { display:grid; grid-template-columns:repeat(3,1fr); gap:12px }
 	article,section { background:#181d19; border:1px solid #30372f; border-radius:12px; padding:22px }
 	article { color:#c2cbbf; font-size:14px }
-	svg { width:20px; vertical-align:middle; color:#dbaa80; margin-right:5px }
+	article :global(svg) { height:auto; width:20px; vertical-align:middle; color:#dbaa80; margin-right:5px }
 	strong { font-size:30px; color:#f8f2e7; display:block; margin-top:10px }
 	section { margin-top:16px }
 	h2 { font-size:18px; margin-bottom:18px; justify-content:space-between }
@@ -163,7 +168,7 @@
 		.ratings { gap:6px }
 		article { padding:14px 4px; text-align:center; font-size:12px }
 		strong { font-size:23px }
-		svg { width:16px; margin-right:2px }
+		article :global(svg) { height:auto; width:16px; margin-right:2px }
 		section { padding:14px }
 		.summary { font-size:12px; gap:6px }
 		.summary b { display:block; margin-top:4px; font-size:17px }

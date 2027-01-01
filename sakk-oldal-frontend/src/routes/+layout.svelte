@@ -1,6 +1,14 @@
 <script lang="ts">
+	import AdjustmentsHorizontalOutline from 'flowbite-svelte-icons/AdjustmentsHorizontalOutline.svelte';
+	import ArrowLeftToBracketOutline from 'flowbite-svelte-icons/ArrowLeftToBracketOutline.svelte';
+	import ArrowRightToBracketOutline from 'flowbite-svelte-icons/ArrowRightToBracketOutline.svelte';
+	import ChevronDoubleLeftOutline from 'flowbite-svelte-icons/ChevronDoubleLeftOutline.svelte';
+	import ChevronDoubleRightOutline from 'flowbite-svelte-icons/ChevronDoubleRightOutline.svelte';
+	import PlayOutline from 'flowbite-svelte-icons/PlayOutline.svelte';
+	import UserOutline from 'flowbite-svelte-icons/UserOutline.svelte';
+	import UsersOutline from 'flowbite-svelte-icons/UsersOutline.svelte';
 	import '../app.css';
-	import { profile, refreshProfile } from '#lib/profile.svelte.js';
+	import { profile, refreshProfile } from './profile/profile.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { auth } from '#lib/auth.svelte.js';
@@ -30,36 +38,25 @@
 		<button class="toggle" onclick={() => expanded = !expanded} aria-expanded={expanded}
 			aria-controls="sidebar-menu" aria-label={expanded ? 'Menü összecsukása' : 'Menü kinyitása'}
 			title={expanded ? 'Menü összecsukása' : 'Menü kinyitása'}>
-			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-				<rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />
-				<path d={expanded ? 'm16 9-3 3 3 3' : 'm13 9 3 3-3 3'} />
-			</svg>
+			{#if expanded}<ChevronDoubleLeftOutline />{:else}<ChevronDoubleRightOutline />{/if}
 		</button>
 
 		<nav id="sidebar-menu" aria-label="Főmenü">
 			{#if expanded}<p class="menu-label">MENÜ</p>{/if}
 			<a class="nav-item" href="/game" aria-current={page.url.pathname === '/game' ? 'page' : undefined} title="Játék indítása" aria-label="Játék indítása">
-				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
-					<path d="m8 4 4-2 1 4 5 5-2 3h-4l-3 5h9v3H5v-3l3-7-3-2 3-6Z" /><path d="M10 7h.01" stroke-linecap="round" />
-				</svg>
+				<PlayOutline />
 				{#if expanded}<span>Játék</span>{/if}
 			</a>
 			<a class="nav-item" href="/profile" aria-current={page.url.pathname === '/profile' ? 'page' : undefined} title="Profil" aria-label="Profil">
-				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-					<circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" />
-				</svg>
+				<UserOutline />
 				{#if expanded}<span>Profil</span>{/if}
 			</a>
 			<a class="nav-item" href="/friends" aria-current={page.url.pathname === '/friends' ? 'page' : undefined} title="Barátok" aria-label="Barátok">
-				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-					<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 7"/>
-				</svg>
+				<UsersOutline />
 				{#if expanded}<span>Barátok</span>{/if}
 			</a>
 			<a class="nav-item" href="/settings" aria-current={page.url.pathname === '/settings' ? 'page' : undefined} title="Beállítások" aria-label="Beállítások">
-				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-					<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
-				</svg>
+				<AdjustmentsHorizontalOutline />
 				{#if expanded}<span>Beállítások</span>{/if}
 			</a>
 		</nav>
@@ -72,9 +69,7 @@
 				onclick={() => auth.authenticated ? auth.logout() : auth.login()}
 				aria-label={ready && auth.authenticated ? 'Kijelentkezés' : 'Bejelentkezés'}
 				title={ready && auth.authenticated ? 'Kijelentkezés' : 'Bejelentkezés'}>
-				<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M14 4h5v16h-5M3 12h12m-4-4 4 4-4 4" />
-				</svg>
+				{#if auth.authenticated}<ArrowLeftToBracketOutline />{:else}<ArrowRightToBracketOutline />{/if}
 				{#if expanded}<span>{!ready || auth.loading ? 'Kapcsolódás…' : auth.pending ? 'Átirányítás…' : auth.authenticated ? 'Kijelentkezés' : 'Bejelentkezés'}</span>{/if}
 			</button>
 		</div>
@@ -99,7 +94,7 @@
 	.brand-icon { color: #a47755; font-size: 38px; line-height: 1; width: 32px; text-align: center; }
 	.brand-name { font-size: 27px; font-weight: 750; letter-spacing: -1px; }
 	.toggle, .nav-item, .account-button { display: flex; align-items: center; width: 100%; height: 46px; padding: 0 15px; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #a2aca2; text-align: left; white-space: nowrap; }
-	svg { flex-shrink: 0; }
+	:is(.toggle, .nav-item, .account-button) :global(svg) { flex-shrink: 0; width:22px; height:22px }
 	.toggle { font-size: 12px; cursor: pointer; }
 	.toggle:hover, .account-button:hover:enabled { background: #252e26; color: #eceee9; }
 	nav { margin-top: 32px; }
@@ -107,7 +102,6 @@
 	.nav-item { margin-top: 6px; font-size: 14px; color: #96a194; cursor: default; }
 	a.nav-item { text-decoration: none; cursor: pointer; }
 	a.nav-item:hover, a.nav-item[aria-current="page"] { background: #30271f; color: #c99b76; }
-	.username span { color:#dbb592 }
 	.account { margin-top: auto; padding-top: 24px; }
 	.username { display:block; color:inherit; text-decoration:none; padding: 0 15px; font-size: 13px; overflow-wrap: anywhere; }
 	.account-button { cursor: pointer; font-size: 13px; border: 1px solid #333d33; }

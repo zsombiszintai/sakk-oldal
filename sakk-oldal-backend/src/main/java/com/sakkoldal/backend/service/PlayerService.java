@@ -1,16 +1,18 @@
 package com.sakkoldal.backend.service;
 
+import com.sakkoldal.backend.model.dto.Ratings;
+import com.sakkoldal.backend.model.dto.RecentGame;
 import com.sakkoldal.backend.model.entity.*;
 import com.sakkoldal.backend.model.enums.*;
 import com.sakkoldal.backend.repository.*;
-import lombok.RequiredArgsConstructor;
-import static com.sakkoldal.backend.model.enums.GameStatus.FINISHED;
-import static com.sakkoldal.backend.model.enums.GameResult.*;
-import org.springframework.stereotype.Service;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import static com.sakkoldal.backend.model.enums.GameResult.*;
+import static com.sakkoldal.backend.model.enums.GameStatus.FINISHED;
 
 @Service
 @RequiredArgsConstructor
@@ -48,8 +50,6 @@ public class PlayerService {
         return entry;
     }
 
-    public record Ratings(int w, int b, RatingCategory category) {}
-
     public Ratings ratings(GameEntity game, boolean finishedNow) {
         var category = category(game);
         var all = ratingsRepository.findByCategoryAndUserIn(category,List.of(game.getWhitePlayer(),game.getBlackPlayer()));
@@ -79,9 +79,6 @@ public class PlayerService {
                 + games.countByBlackPlayerAndStatusAndResult(user,FINISHED,black);
     }
 
-    public record Recent(Long id, String date, String opponent, boolean white, String control,
-                         String outcome, Integer delta, Integer opponentRating) {}
-
     @Transactional
     public Map<String,Object> profile(String subject, String username) {
         var user = users.findByKeycloakSub(subject).orElse(null);
@@ -106,7 +103,7 @@ public class PlayerService {
     private Map<String,Object> statistics(UserEntity user) {
         var ratings = new EnumMap<RatingCategory,Integer>(RatingCategory.class);
         var totals = new HashMap<>(Map.of("win",0L,"draw",0L,"loss",0L));
-        var recent = new ArrayList<Recent>();
+        var recent = new ArrayList<RecentGame>();
         var all = user == null ? List.<UserRatingEntity>of() : ratingsRepository.findByUser(user);
         for (var category : RatingCategory.values())
             ratings.put(category,rating(all,user,category).getRating());
@@ -126,7 +123,7 @@ public class PlayerService {
             for (var g : history) {
                 boolean white = user.getId().equals(g.getWhitePlayer().getId());
                 var opponent = white ? g.getBlackPlayer() : g.getWhitePlayer();
-                recent.add(new Recent(g.getId(),g.getFinishedAt().toString(),opponent.getUsername(),white,
+                recent.add(new RecentGame(g.getId(),g.getFinishedAt().toString(),opponent.getUsername(),white,
                         g.getInitialTimeMs()/60000 + "+" + g.getIncrementMs()/1000,
                         outcome(g.getResult(),white),deltas.get(g.getId()),opponents.get(g.getId())));
             }

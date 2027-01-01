@@ -30,10 +30,10 @@ class LiveGameTest {
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate db;
     final HttpClient client = HttpClient.newHttpClient();
-    final URI endpoint = URI.create("http://127.0.0.1:39122/api/game");
+    final URI endpoint = URI.create("http://127.0.0.1:39122/game");
 
     JsonNode social(String user, String method, String path, int status, String... body) throws Exception {
-        var request = HttpRequest.newBuilder(endpoint.resolve("/api/" + path))
+        var request = HttpRequest.newBuilder(endpoint.resolve("/" + path))
                 .header("Authorization", "Bearer " + user)
                 .header("Content-Type", "application/json")
                 .method(method, body.length == 0 ? HttpRequest.BodyPublishers.noBody()
@@ -44,7 +44,7 @@ class LiveGameTest {
     }
 
     JsonNode profile(String user) throws Exception {
-        var request = HttpRequest.newBuilder(endpoint.resolve("/api/profile"))
+        var request = HttpRequest.newBuilder(endpoint.resolve("/profile"))
                 .header("Authorization", "Bearer " + user).GET().build();
         var response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode(), response.body());
@@ -78,24 +78,30 @@ class LiveGameTest {
                 catch (java.io.IOException e) { Thread.sleep(100); }
             }
             assertTrue(node.isAlive());
+            for (String page : java.util.List.of("/profile", "/game", "/friends")) {
+                var navigation = HttpRequest.newBuilder(endpoint.resolve(page)).header("Accept", "text/html").GET().build();
+                var html = client.send(navigation, HttpResponse.BodyHandlers.discarding());
+                assertEquals(200, html.statusCode(), page);
+                assertTrue(html.headers().firstValue("content-type").orElseThrow().startsWith("text/html"));
+            }
             assertEquals(1200,profile("alice").at("/ratings/BLITZ").asInt());
             profile("bob");
-            assertEquals(1200, social("alice","GET","profile/bob",200).at("/ratings/BLITZ").asInt());
-            social("alice","GET","profile/unknown",404);
-            social("alice","POST","friendrequest/alice",400);
-            social("alice","POST","friendrequest/bob",204);
-            social("alice","POST","friendrequest/bob",409);
-            social("bob","POST","friendrequest/alice",409);
+            assertEquals(1200, social("alice","GET","profile/player/bob",200).at("/ratings/BLITZ").asInt());
+            social("alice","GET","profile/player/unknown",404);
+            social("alice","POST","friends/requests/alice",400);
+            social("alice","POST","friends/requests/bob",204);
+            social("alice","POST","friends/requests/bob",409);
+            social("bob","POST","friends/requests/alice",409);
             assertTrue(social("alice","GET","friends",200).isEmpty());
-            var incoming = social("bob","GET","friendrequest",200).get(0);
+            var incoming = social("bob","GET","friends/requests",200).get(0);
             assertEquals("alice",incoming.get("sender").asText());
-            String request = "friendrequest/" + incoming.get("id").asLong();
+            String request = "friends/requests/" + incoming.get("id").asLong();
             social("alice","PUT",request,404,"true");
             social("bob","PUT",request,204,"true");
             social("bob","PUT",request,404,"false");
             assertEquals("bob", social("alice","GET","friends",200).get(0).asText());
             assertEquals("alice", social("bob","GET","friends",200).get(0).asText());
-            social("alice","DELETE","friends/bob",204);
+            social("alice","DELETE","friends/remove/bob",204);
             assertTrue(social("alice","GET","friends",200).isEmpty());
             String code = send("alice","host","").get("code").asText();
             assertTrue(send("bob","find","").get("waiting").asBoolean());
@@ -120,6 +126,20 @@ class LiveGameTest {
             var end = send(w,"state","").get("game");
             assertTrue(end.get("result").asText().contains("matt"),end.toString());
             assertEquals(4,end.get("moves").size());
+            var gameId = end.get("id").asLong();
+            var list = social(b,"GET","profile/games?result=win&control=1%2B2&page=0&size=1",200);
+            assertEquals(gameId,list.at("/content/0/id").asLong());
+            assertEquals(4,social(b,"GET","profile/games/"+gameId,200).get("moves").size());
+            social(b,"POST","profile/favourites/"+gameId,204);
+            assertEquals(1,social(b,"GET","profile/favourites",200).get("totalElements").asInt());
+            social(b,"DELETE","profile/favourites/"+gameId,204);
+            String notes = "profile/notes?gameId="+gameId;
+            social(b,"POST",notes,204,"{\"body\":\"matt\",\"ply\":4}");
+            var note = "profile/notes/"+social(b,"GET",notes,200).at("/0/id").asLong();
+            social(w,"DELETE",note,404);
+            social(b,"PUT",note,204,"{\"body\":\"vezérmatt\"}");
+            social(b,"DELETE",note,204);
+            assertEquals(1,social(b,"GET","profile/statistics",200).get("longestWinStreak").asInt());
             assertEquals("d8h4",end.get("lastMove").asText());
             assertEquals(1200,profile(w).at("/ratings/BULLET").asInt());
             send(w,"leave",id);

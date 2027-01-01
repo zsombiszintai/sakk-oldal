@@ -5,8 +5,10 @@ import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.Test;
 import com.sakkoldal.backend.model.enums.GameStatus;
 import com.sakkoldal.backend.model.enums.GameResult;
-import com.sakkoldal.backend.service.FriendService;
-import com.sakkoldal.backend.service.GameService;
+import com.sakkoldal.backend.service.*;
+import com.sakkoldal.backend.model.dto.*;
+import com.sakkoldal.backend.repository.*;
+import java.time.LocalDate;
 import com.sakkoldal.backend.client.ChessRules;
 import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -21,30 +23,81 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @ActiveProfiles("test")
-@Import({FriendService.class, GameService.class, com.sakkoldal.backend.service.PlayerService.class})
+@Import({FriendService.class, FriendRequestService.class, PlayerService.class,
+        GameHistoryService.class, GameHistoryRepository.class,
+        FavouriteService.class, FavouriteRepository.class, NoteService.class, NoteRepository.class,
+        StatisticsService.class, StatisticsRepository.class, EntityPersistenceTest.JdbcConfig.class})
 class EntityPersistenceTest {
+    @org.springframework.boot.test.context.TestConfiguration
+    static class JdbcConfig {
+        @org.springframework.context.annotation.Bean
+        org.springframework.jdbc.core.simple.JdbcClient archiveClient(javax.sql.DataSource ds) {
+            return org.springframework.jdbc.core.simple.JdbcClient.create(ds);
+        }
+    }
+
+    @Autowired GameHistoryService history;
+    @Autowired FavouriteService favourites;
+    @Autowired NoteService notes;
+    @Autowired StatisticsService statistics;
+
+    @Test
+    void archiveFiltersAndKeepsNotesPrivate() {
+        var a = user("anna");
+        var b = user("bob");
+        var g = game();
+        g.setWhitePlayer(a);
+        g.setBlackPlayer(b);
+        g.setStatus(GameStatus.FINISHED);
+        g.setFinishedAt(java.time.Instant.parse("2026-02-01T23:30:00Z"));
+        g.setResult(GameResult.WHITE_WIN);
+        g.setRatingCategory(RatingCategory.BLITZ);
+        em.persist(g);
+        em.persist(move(g));
+        em.persistAndFlush(change(g,a));
+        var day = LocalDate.parse("2026-02-02");
+        var filter = new GameFilter("BO","win","5+0",day,day,0,1);
+        assertThat(history.list("anna",filter).content()).hasSize(1);
+        assertThat(history.list("bob",filter).content()).isEmpty();
+        assertThat(favourites.list("anna",filter).content()).isEmpty();
+        favourites.add("anna",g.getId());
+        assertThat(favourites.list("anna",filter).totalElements()).isOne();
+        favourites.remove("anna",g.getId());
+        notes.add("anna",g.getId(),1,"first");
+        assertThat(notes.notes("bob",g.getId())).isEmpty();
+        long id = notes.notes("anna",g.getId()).get(0).id();
+        assertThatThrownBy(() -> notes.delete("bob",id)).isInstanceOf(ResponseStatusException.class);
+        notes.edit("anna",id,"edited");
+        assertThat(notes.notes("anna",g.getId()).get(0).body()).isEqualTo("edited");
+        notes.delete("anna",id);
+        notes.add("anna",g.getId(),null,"general");
+        assertThat(statistics.stats("anna").peakRating()).isEqualTo(1216);
+        assertThat(statistics.stats("anna").whiteWinRate()).isEqualTo(100.0);
+        assertThat(statistics.stats("bob").blackWinRate()).isZero();
+        assertThat(statistics.stats("anna").longestWinStreak()).isOne();
+    }
     @MockBean ChessRules rules;
     @Autowired FriendService friends;
-    @Autowired GameService games;
+    @Autowired FriendRequestService requests;
 
     @Test
     void friendshipRequiresAcceptanceAndRemovalIsMutual() {
         user("alice");
         user("bob");
-        friends.send("alice", "bob");
-        var first = friends.pending("bob").get(0);
-        friends.resolve("bob", first.id(), false);
+        requests.send("alice", "bob");
+        var first = requests.pending("bob").get(0);
+        requests.resolve("bob", first.id(), false);
         em.flush();
         em.clear();
         assertThat(em.find(FriendRequestEntity.class, first.id()).isResolved()).isTrue();
-        assertThat(friends.pending("alice")).isEmpty();
+        assertThat(requests.pending("alice")).isEmpty();
         assertThat(friends.list("alice")).isEmpty();
         assertThat(friends.list("bob")).isEmpty();
 
-        friends.send("alice", "bob");
-        var second = friends.pending("bob").get(0);
+        requests.send("alice", "bob");
+        var second = requests.pending("bob").get(0);
         em.clear();
-        friends.resolve("bob", second.id(), true);
+        requests.resolve("bob", second.id(), true);
         em.flush();
         em.clear();
         assertThat(em.find(FriendRequestEntity.class, second.id()).isResolved()).isTrue();
@@ -64,15 +117,15 @@ class EntityPersistenceTest {
         game.setBlackPlayer(user("black"));
         em.persist(game);
         em.persistAndFlush(move(game));
-        assertThatThrownBy(() -> games.replay("white", game.getId())).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> history.replay("white", game.getId())).isInstanceOf(ResponseStatusException.class);
         game.setStatus(GameStatus.FINISHED);
         game.setResult(GameResult.WHITE_WIN);
         game.setFinishedAt(java.time.Instant.now());
         em.flush();
         em.clear();
-        assertThat(games.replay("black", game.getId()).moves()).extracting(GameService.ReplayMove::san)
+        assertThat(history.replay("black", game.getId()).moves()).extracting(ReplayMove::san)
                 .containsExactly("e4");
-        assertThatThrownBy(() -> games.replay("other", game.getId())).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> history.replay("other", game.getId())).isInstanceOf(ResponseStatusException.class);
     }
 
     @Autowired

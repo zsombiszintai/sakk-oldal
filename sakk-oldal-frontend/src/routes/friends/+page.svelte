@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { profileLink } from '../profile/profile.svelte.js';
 	import { auth } from '#lib/auth.svelte.js';
-	import { createFriends, profileLink } from '#lib/friends.svelte.js';
+	import { createFriends } from './friends.svelte.js';
 	import { goto } from '$app/navigation';
 
 	const friends = createFriends();

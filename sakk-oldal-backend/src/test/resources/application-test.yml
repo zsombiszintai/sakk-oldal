@@ -1,3 +1,5 @@
+RULES_URL: http://127.0.0.1:39122/api/rules
+
 # Tests use an isolated in-memory database, never the development PostgreSQL.
 spring:
   datasource:

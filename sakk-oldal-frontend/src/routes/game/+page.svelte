@@ -1,10 +1,10 @@
 <script lang="ts">
 	import './game.css';
-	import { profile, category, categories } from '#lib/profile.svelte.js';
+	import { profileLink, profile, category, categories } from '../profile/profile.svelte.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import { tick } from 'svelte';
 	import Piece from './Piece.svelte';
-	import { profileLink } from '#lib/friends.svelte.js';
+
 	import { createGame, files } from './game.svelte.js';
 
 	const session = createGame();

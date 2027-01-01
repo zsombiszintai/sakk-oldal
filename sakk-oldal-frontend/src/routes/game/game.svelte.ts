@@ -1,7 +1,7 @@
 import { Chess, type Move, type Square, type Color, type PieceSymbol } from 'chess.js';
 import { onMount, tick } from 'svelte';
 import { auth } from '#lib/auth.svelte.js';
-import { refreshProfile, type Category } from '#lib/profile.svelte.js';
+import { refreshProfile, type Category } from '../profile/profile.svelte.js';
 import { invalidMove } from './invalidMove';
 import { material } from './material';
 import { premoveTargets, previewMoves, type Premove } from './premove';
@@ -133,7 +133,7 @@ export function createGame() {
 				return;
 			}
 			if (version !== sequence) return;
-			const response = await fetch('/api/game', {
+			const response = await fetch('/game', {
 				method:'POST', signal: AbortSignal.timeout(6000),
 				headers: { Authorization: 'Bearer ' + token, 'Content-Type':'application/json' },
 				body: JSON.stringify({ action, control:selected, code:invite.trim().toUpperCase(),
